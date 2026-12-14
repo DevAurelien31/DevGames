@@ -4323,3 +4323,67 @@ body {
 .info .itag .tag {
   display: inline-block;
 }
+
+/* placement sur le plateau 3D */
+.play.placing,
+.play.placing canvas,
+.play.placing .rchip {
+  touch-action: none !important;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.plsteps {
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+  align-items: center;
+  font-size: 0.75rem;
+  opacity: 0.95;
+}
+.plsteps b {
+  padding: 1px 6px;
+  border-radius: 8px;
+  border: 1px solid #ffffff30;
+  white-space: nowrap;
+}
+.plsteps b.done {
+  opacity: 0.55;
+}
+.plsteps b.cur.r0 {
+  background: var(--j1, #3b82f6);
+  color: #fff;
+  opacity: 1;
+}
+.plsteps b.cur.r1 {
+  background: var(--j2, #f97316);
+  color: #fff;
+  opacity: 1;
+}
+.plwho {
+  font-size: 0.72rem;
+  text-align: center;
+  font-weight: 700;
+}
+.play.placing .rchip.onboard {
+  opacity: 0.45;
+}
+.play.placing .rchip.onboard.sel {
+  opacity: 1;
+}
+.plghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 68px;
+  height: 68px;
+  z-index: 90;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 10px #000a);
+}
+.plghost * {
+  pointer-events: none !important;
+}
+.plghost > * {
+  width: 100% !important;
+  height: 100% !important;
+}

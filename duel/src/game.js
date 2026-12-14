@@ -39674,7 +39674,10 @@ function SE(e, t, n, i = () => {}) {
       A = E.s;
     if (((ke = E.me === 0), av(E.me))) (h.recolor(), ye.clear());
     if (
-      E.me + "|" + A.pieces.map((P) => P.id + P.kind + P.owner).join(",") !==
+      (E.place ? "P" : "") +
+        E.me +
+        "|" +
+        A.pieces.map((P) => P.id + P.kind + P.owner).join(",") !==
       Ue
     ) {
       ((Ue = ""), he++);
@@ -39696,7 +39699,11 @@ function SE(e, t, n, i = () => {}) {
           }));
       return;
     }
-    let X = E.me + "|" + A.pieces.map((P) => P.id + P.kind + P.owner).join(",");
+    let X =
+      (E.place ? "P" : "") +
+      E.me +
+      "|" +
+      A.pieces.map((P) => P.id + P.kind + P.owner).join(",");
     if (X !== Ue) {
       ((Ue = X), he++);
       for (let P of Y.values()) P.dispose();
@@ -39706,8 +39713,16 @@ function SE(e, t, n, i = () => {}) {
       for (let P of ue.values()) r.remove(P);
       ue.clear();
       for (let P of A.pieces)
-        if (P.idx >= 0)
-          Y.set(P.id, new ae(P, xt[P.kind].categorie, ge(P.owner), Ae(P.idx)));
+        if (P.idx >= 0 || E.place)
+          Y.set(
+            P.id,
+            new ae(
+              P,
+              xt[P.kind].categorie,
+              ge(P.owner),
+              Ae(Math.max(0, P.idx)),
+            ),
+          );
     }
     for (let P of A.pieces) {
       let W = Y.get(P.id);
@@ -39733,7 +39748,10 @@ function SE(e, t, n, i = () => {}) {
       -((E.clientY - A.top) / A.height) * 2 + 1,
     ),
       Li.setFromCamera(vr, o));
-    let F = [...h.tiles, ...[...Y.values()].map((W) => W.pick)];
+    let F = [
+      ...h.tiles,
+      ...[...Y.values()].filter((W) => !W.p || W.p.idx >= 0).map((W) => W.pick),
+    ];
     if ((h.bonusPick.visible ? Li.intersectObject(h.bonusPick, !1) : []).length)
       return -2;
     let X = Li.intersectObjects(F, !1);
@@ -39790,6 +39808,7 @@ function SE(e, t, n, i = () => {}) {
       _s = null;
     }),
     e.addEventListener("pointermove", (E) => {
+      if (_s && Math.hypot(E.clientX - _s.x, E.clientY - _s.y) > 10) js();
       let A = e.getBoundingClientRect();
       if (
         ((u.x = ((E.clientX - A.left) / A.width) * 2 - 1),
@@ -39941,6 +39960,11 @@ function SE(e, t, n, i = () => {}) {
       ((Xt = !0), console.error("init 3D", E), H());
     }),
     {
+      pickCell(E) {
+        if (!et || !be) return -1;
+        let A = br(E);
+        return A >= 0 ? Ae(A) : -1;
+      },
       setView(E) {
         ((be = E), (ke = E.me === 0), Promise.resolve().then(Ys));
       },
@@ -40032,6 +40056,9 @@ class $h {
   }
   play(e) {
     this.e.play(e);
+  }
+  pickCell(e) {
+    return this.e.pickCell(e);
   }
   busy() {
     return this.e.busy();
@@ -59528,6 +59555,9 @@ class Du {
   set(e) {
     this.view = e;
   }
+  pickCell(e) {
+    return this.cellAt(e);
+  }
   start() {
     if (!this.raf) this.raf = requestAnimationFrame((e) => this.frame(e));
   }
@@ -62055,13 +62085,13 @@ function oe() {
     let e = wo;
     if (((wo = null), p.screen === "play")) (zt.play(e), eb(e));
   }
-  if (p.screen !== "play" && p.screen !== "welcome")
+  if (p.screen !== "play" && p.screen !== "place" && p.screen !== "welcome")
     St.insertAdjacentHTML("afterbegin", gC());
   {
     let e = c3() || u3();
     if (e) St.insertAdjacentHTML("beforeend", e);
   }
-  if (tt && !tt.over && ["king", "draft", "place"].includes(p.screen))
+  if (tt && !tt.over && ["king", "draft"].includes(p.screen))
     St.insertAdjacentHTML(
       "beforeend",
       '<button class="btn ghost netq" data-a="netquit">Quitter la partie</button>',
@@ -62349,55 +62379,323 @@ function SC() {
     (Yu = -1),
     Ex());
 }
-var Ol = () => (p.me === 0 ? [5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5]),
+// ---------- Placement : même plateau 3D et mêmes cartes qu'en partie (tous les modes) ----------
+var Nl = null;
+var plShort = (e) => Ne(xt[e].nom.replace(/^(Le |La |L'|Les )?(Roi )?/, ""));
+var plRow = () => (p.me === 0 ? 0 : 7) * 6;
+var plTeam = (owner) => [p.kings[owner], ...p.d.picks[owner]];
+
+function plStart() {
+  // vs IA ou en ligne : J1 place d'abord. En duo, chacun place à son tour sur le même appareil.
+  let stage = p.hot || p.me === 0 ? "mine" : "foe";
+  p.pl = { stage, shown: p.hot && p.me === 1 ? 5 : 0, msg: "", hover: -1 };
+  p.trayPick = null;
   Nl = null;
+  if (stage === "foe" && !tt) plReveal();
+}
+
+// Dévoile les unités adverses une à une, puis passe à la suite.
+function plReveal() {
+  let game = p,
+    st = p.pl,
+    step = () => {
+      if (
+        p !== game ||
+        p.pl !== st ||
+        p.screen !== "place" ||
+        st.stage !== "foe"
+      )
+        return;
+      if (zt.loadingUnits?.()) return void bi(step, 300);
+      if (st.shown < 5) {
+        st.shown++;
+        oe();
+        return void bi(step, st.shown < 5 ? 600 + Math.random() * 700 : 1100);
+      }
+      if (game.me === 1) {
+        st.stage = "mine";
+        oe();
+      } else if (!tt) vx();
+    };
+  bi(step, 900);
+}
+
+// État de partie « en cours de placement » : les pièces pas encore posées sont hors plateau (idx -1).
+function plState() {
+  let mine = So(),
+    foe = p.aiPlace ?? [],
+    cols = [0, 1].map((o) =>
+      [0, 1, 2, 3, 4].map((l) =>
+        o === p.me ? mine[l] : l < p.pl.shown ? foe[l] : void 0,
+      ),
+    ),
+    list = [];
+  for (let o of [0, 1])
+    plTeam(o).forEach((kind, l) =>
+      list.push({
+        owner: o,
+        kind,
+        idx:
+          cols[o][l] === void 0
+            ? (3 + o) * 6 + l
+            : (o === 0 ? 0 : 7) * 6 + cols[o][l],
+      }),
+    );
+  let s = mi(list);
+  s.pieces.forEach((pc, n) => {
+    if (cols[pc.owner][n % 5] === void 0) {
+      s.occ[pc.idx] = -1;
+      pc.idx = -1;
+    }
+  });
+  if (p.ctx) (Zb(s, p.me, p.ctx.hh), Zb(s, pn(), p.ctx.hb));
+  return s;
+}
+
+function plView(s) {
+  let free = new Set(),
+    sel = p.trayPick === null ? null : s.pieces[p.me * 5 + p.trayPick],
+    pick = [];
+  if (p.pl.stage === "mine") {
+    for (let c = 0; c < 6; c++)
+      if (s.occ[plRow() + c] < 0) free.add(plRow() + c);
+    if (p.pl.hover >= 0) pick.push(p.pl.hover);
+    else if (sel && sel.idx >= 0) pick.push(sel.idx);
+  }
+  return {
+    s,
+    me: p.me,
+    place: !0,
+    sel: sel && sel.idx >= 0 ? sel.id : null,
+    mv: free,
+    atk: new Set(),
+    skc: new Set(),
+    last: [],
+    pick,
+    token: !1,
+  };
+}
+
 function kC() {
-  let e = Gl(),
-    t = new Set(p.slots.filter((u) => u !== null)),
-    n = p.aiPlace,
-    i = n
-      ? `<div class="slots">${Ol()
-          .map((u) => {
-            let d = n.indexOf(u),
-              f = [p.kings[pn()], ...p.d.picks[pn()]];
-            return `<div class="slot ${d >= 0 ? xt[f[d]].categorie : ""}">${d >= 0 ? nn(f[d], "foe") + '<span class="snm">' + Ne(zn(f[d]).replace(/^(Le |La |L'|Les )?(Roi )?/, "")) + "</span>" : ""}</div>`;
-          })
-          .join("")}</div>`
-      : `<div class="slots">${Array(6).fill('<div class="slot q">?</div>').join("")}</div>`,
-    s = (u, d, f, h = "") =>
-      `<div class="bc ${(u + d) % 2 ? "dk" : "lt"} ${h}">${f}</div>`,
-    a = (u) =>
-      Ol()
-        .map((d) => s(u, d, ""))
-        .join(""),
-    r = Ol()
-      .map((u, d) => {
-        if (!n) return `<div class="bc ${d % 2 ? "dk" : "lt"} q">?</div>`;
-        let f = n.indexOf(u),
-          h = [p.kings[pn()], ...p.d.picks[pn()]];
-        return f >= 0
-          ? `<button class="bc ${d % 2 ? "dk" : "lt"}" data-a="foeinfo" data-v="${h[f]}">${nn(h[f], "foe")}</button>`
-          : `<div class="bc ${d % 2 ? "dk" : "lt"}"></div>`;
-      })
-      .join(""),
-    o = Ol()
-      .map((u, d) => {
-        let f = p.slots[u];
-        return `<button class="bc pm ${(7 + d) % 2 ? "dk" : "lt"}" data-a="slot" data-v="${u}">${f !== null ? nn(e[f], "own", p.trayPick === f ? "sel" : "") : ""}</button>`;
-      })
-      .join(""),
-    l = `<div class="pbd">${r}${[1, 2, 3, 4, 5, 6].map(a).join("")}${o}${Ol()
-      .map((u) => `<div class="colno">${"ABCDEF"[u]}</div>`)
-      .join("")}</div>`,
-    c = p.me === 0;
-  ((St.innerHTML = `<h2 style="margin:4px 0">Placement · <span class="rl r${p.me}" style="font-size:.8rem">J${p.me + 1}</span>${p.hot ? ` Joueur ${p.me + 1}` : ""} <span class="muted small" style="font-weight:400">${c ? "· vous placez en premier" : "· vous voyez son placement"}</span></h2>
-  <div class="dhead pick" style="min-height:0;padding:6px 14px"><div class="dtm"><div class="dtb"><i id="dr-bar"></i></div><b id="dr-left"></b></div></div>
-  <div class="small muted"><span class="rl r${1 - p.me}">J${2 - p.me}</span> Adversaire (en haut) · <span class="rl r${p.me}">J${p.me + 1}</span> vous (en bas)</div>${l}
-  <div class="small muted">Pièces à placer (touchez une pièce puis une colonne)</div>
-  <div class="team ptray">${e.map((u, d) => (t.has(d) ? "" : `<button class="tray ${xt[u].categorie}" data-a="tray" data-v="${d}">${nn(u, "own", p.trayPick === d ? "sel" : "")}<span class="snm">${Ne(zn(u).replace(/^(Le |La |L'|Les )?(Roi )?/, ""))}</span></button>`)).join("") || '<span class="muted small">Tout est placé.</span>'}</div>
-  <div class="card pinfo">${Nl ? `<p class="small muted">Unité adverse</p>${bo(Nl)}` : p.trayPick !== null ? bo(e[p.trayPick]) : '<p class="muted">Touchez une pièce pour lire sa fiche.</p>'}</div>
-  <div class="row"><button class="btn ghost grow" data-a="randplace">\uD83C\uDFB2 Au hasard</button><button class="btn grow" data-a="placeok" ${t.size === 5 ? "" : "disabled"}>Valider</button></div>${md()}`),
-    Cx());
+  if (!p.pl) plStart();
+  let st = p.pl,
+    s = plState(),
+    me = p.me,
+    foe = pn(),
+    mine = st.stage === "mine",
+    placed = p.slots.filter((u) => u !== null).length,
+    myName = p.hot ? "Joueur " + (me + 1) : (Ze().profile?.name ?? "Vous"),
+    foeElo = Xs[p.level],
+    step = (o) => {
+      let done =
+        o === me
+          ? !mine && (me === 0 || st.shown === 5)
+          : me === 1
+            ? mine || st.shown === 5
+            : !1;
+      let cur = !done && (mine ? o === me : o === foe);
+      return `<b class="${done ? "done" : ""} ${cur ? "cur" : ""} r${o}">J${o + 1}${done ? " ✓" : ""}</b>`;
+    },
+    card = Nl
+      ? `<p class="small muted">Unité adverse</p>${bo(Nl)}`
+      : p.trayPick !== null
+        ? bo(plTeam(me)[p.trayPick])
+        : `<p class="muted">${mine ? "Faites glisser vos unités sur les cases vertes (ou touchez une unité puis une case)." : "L'adversaire place ses unités…"}</p>`,
+    roster = (o) =>
+      rRoster(s, o, o === me ? "me" : "foe", me, (pc) => {
+        let l = pc.id % 5,
+          sel = o === me && p.trayPick === l;
+        return {
+          cls: `${sel ? "sel" : ""} ${pc.idx >= 0 ? "onboard" : ""}`,
+          attr: `data-a="${o === me ? "plchip" : "plfoe"}" data-v="${o === me ? l : pc.kind}"`,
+        };
+      }),
+    strip = (o, side) =>
+      rStrip(s, o, side, me, s.token[o] ? '<span class="jt">jeton</span>' : "");
+  St.innerHTML = `
+  <div class="play placing">
+  <div class="gbar">
+    <div class="gp me"><b>${Ne(myName)}</b>${p.hot ? "" : `<i>Elo ${Ze().profile?.elo ?? 0}</i>`}</div>
+    <div class="gc"><span id="hud-turn">Placement</span><div class="plsteps">${step(0)}›${step(1)}›<b>Partie</b></div></div>
+    <div class="gp foe"><b>${Ne(nd())}</b>${p.hot || foeElo === void 0 ? "" : `<i>Elo ${foeElo}</i>`}</div>
+    <button class="gear" data-a="pmenu" aria-label="Menu">☰</button>
+    <div class="gcd ${mine ? "me" : "foe"}">${
+      mine
+        ? `<div class="plwho">À vous de placer</div><div class="gbr"><i id="dr-bar"></i><b id="dr-left"></b></div>`
+        : `<div class="plwho">Au tour de J${foe + 1}</div><div class="gbr"><i style="width:100%"></i><b>…</b></div>`
+    }</div>
+  </div>
+  ${roster(foe)}
+  <div class="boardwrap" id="bvhost">${strip(foe, "foe")}${strip(me, "me")}</div>
+  ${roster(me)}
+  <div class="card infoc">${card}</div>
+  <div class="row wrap">
+    <span class="muted small grow stat">Placées ${placed}/5</span>
+    ${mine ? '<button class="btn ghost" data-a="randplace">🎲 Au hasard</button>' : ""}
+    <button class="btn${mine && placed === 5 ? "" : " off"}" data-a="placeok">${mine ? "Valider" : "En attente…"}</button>
+  </div>
+  </div>
+  ${st.msg ? `<div class="overlay"><div class="card"><h2>Patience</h2><p>${Ne(st.msg)}</p><button class="btn" data-a="plok">OK</button></div></div>` : ""}
+  ${p.menu ? wC() : ""}${p.quit ? MC() : ""}${fx()}${md()}`;
+  zt.onCell = plCell;
+  // pas de fiche sur appui long pour ses propres unités : on doit pouvoir les tenir puis les glisser
+  zt.onLong = (k) => {
+    if (!plTeam(p.me).includes(k)) xd(k);
+  };
+  zt.onToken = () => {};
+  if (zt.skinId() !== (Ze().skin ?? "classic"))
+    zt.setSkin(Ze().skin ?? "classic");
+  zt.set(plView(s));
+  zt.attach(document.getElementById("bvhost"));
+  if (mine) Cx();
+}
+
+// Fenêtre quand on essaie de placer hors de son tour.
+function plRefuse() {
+  p.pl.msg =
+    p.me === 1
+      ? "Ce n'est pas votre tour : J1 est en train de placer ses unités."
+      : "Vous avez déjà validé votre placement : c'est à J2 de placer les siennes.";
+  oe();
+}
+
+// Pose l'unité i sur la colonne col (échange si la case est occupée).
+function plPut(i, col) {
+  let from = p.slots.indexOf(i),
+    other = p.slots[col];
+  if (from >= 0) p.slots[from] = null;
+  p.slots[col] = i;
+  if (other !== null && other !== i && from >= 0) p.slots[from] = other;
+  p.trayPick = null;
+  Nl = null;
+}
+
+function plCell(cell) {
+  if (p.screen !== "place" || p.pass >= 0) return;
+  let col = cell - plRow(),
+    mineRow = col >= 0 && col < 6,
+    s = plState(),
+    id = s.occ[cell],
+    pc = id >= 0 ? s.pieces[id] : null;
+  if (pc && pc.owner !== p.me) {
+    Nl = Nl === pc.kind ? null : pc.kind;
+    p.trayPick = null;
+    return oe();
+  }
+  if (!mineRow) return;
+  if (p.pl.stage !== "mine") return plRefuse();
+  if (p.trayPick !== null && p.slots[col] !== p.trayPick)
+    plPut(p.trayPick, col);
+  else {
+    let here = p.slots[col];
+    p.trayPick = here === null || here === p.trayPick ? null : here;
+    Nl = null;
+  }
+  oe();
+}
+
+// Glisser-déposer au doigt, depuis une carte ou depuis le plateau.
+var plDrag = null,
+  plSwallow = 0;
+function plDragEnd() {
+  plDrag?.ghost?.remove();
+  plDrag = null;
+  if (p.pl) p.pl.hover = -1;
+}
+document.addEventListener("pointerdown", (e) => {
+  plDragEnd();
+  if (
+    p.screen !== "place" ||
+    p.pass >= 0 ||
+    !p.pl ||
+    p.pl.msg ||
+    p.menu ||
+    p.quit ||
+    p.rules
+  )
+    return;
+  let chip = e.target.closest?.('[data-a="plchip"]'),
+    i = null;
+  if (chip) i = Number(chip.dataset.v);
+  else if (e.target === zt.canvas) {
+    let col = (zt.pickCell?.(e) ?? -1) - plRow();
+    if (col >= 0 && col < 6) i = p.slots[col];
+  }
+  if (i !== null)
+    plDrag = { i, x: e.clientX, y: e.clientY, id: e.pointerId, ghost: null };
+});
+document.addEventListener("pointermove", (e) => {
+  let d = plDrag;
+  if (!d || d.id !== e.pointerId) return;
+  if (!d.ghost) {
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 10) return;
+    if (p.pl.stage !== "mine") {
+      plDrag = null;
+      plSwallow = performance.now();
+      return plRefuse();
+    }
+    d.ghost = document.createElement("div");
+    d.ghost.className = "plghost";
+    d.ghost.innerHTML = nn(plTeam(p.me)[d.i], "own");
+    document.body.appendChild(d.ghost);
+    p.trayPick = d.i;
+  }
+  d.ghost.style.transform = `translate(${e.clientX - 34}px, ${e.clientY - 80}px)`;
+  let cell =
+      document.elementFromPoint(e.clientX, e.clientY) === zt.canvas
+        ? (zt.pickCell?.(e) ?? -1)
+        : -1,
+    hover = cell >= plRow() && cell < plRow() + 6 ? cell : -1;
+  if (hover !== p.pl.hover) {
+    p.pl.hover = hover;
+    zt.set(plView(plState()));
+  }
+});
+document.addEventListener("pointerup", (e) => {
+  let d = plDrag;
+  if (!d || d.id !== e.pointerId) return;
+  if (!d.ghost) return void (plDrag = null);
+  let at = document.elementFromPoint(e.clientX, e.clientY),
+    cell = at === zt.canvas ? (zt.pickCell?.(e) ?? -1) : -1;
+  plDragEnd();
+  plSwallow = performance.now();
+  if (p.screen !== "place" || p.pl.stage !== "mine") return;
+  if (cell >= plRow() && cell < plRow() + 6) plPut(d.i, cell - plRow());
+  else if (at?.closest(".roster.me")) {
+    let from = p.slots.indexOf(d.i);
+    if (from >= 0) p.slots[from] = null;
+  }
+  p.trayPick = null;
+  oe();
+});
+document.addEventListener("pointercancel", () => {
+  if (plDrag?.ghost) p.trayPick = null;
+  plDragEnd();
+});
+// le clic qui suit un glisser ne doit rien faire
+document.addEventListener(
+  "click",
+  (e) => {
+    if (performance.now() - plSwallow < 300) (e.stopPropagation(), e.preventDefault());
+  },
+  !0,
+);
+
+// Bandeau joueur et cartes d'unités : communs au placement et à la partie.
+function rStrip(e, N, Q, t, pe) {
+  let Fe = Ze().profile,
+    qe = N === t ? Qu(Fe?.name ?? "joueur") % 8 : (Qu(String(p.level)) + 3) % 8;
+  return `<div class="pstrip ${Q}"><div class="pav">${N === t && !p.hot && Fe?.avatar ? pr(Fe.avatar, Fe.name, 28) : pd(qe, Cl(Ze().skin, N))}</div><b class="pnm">${Ne(N === t ? (p.hot ? "Joueur " + (t + 1) : (Fe?.name ?? "Vous")) : nd())}</b><i class="rl">J${N + 1}</i><div class="pin"><span class="hrt">${"♥".repeat(Math.max(0, e.pieces[e.kingId[N]].hp))}</span><span class="mn2">◆ ${e.mana[N]}/${e.maxMana[N]}</span></div>${pe}</div>`;
+}
+function rRoster(e, N, Q, t, extra) {
+  return `<div class="roster ${Q}">${e.pieces
+    .filter((_e) => _e.owner === N)
+    .sort((_e, pe) => Number(pe.king) - Number(_e.king))
+    .map((_e) => {
+      let x = extra(_e);
+      return `<button class="rchip ${xt[_e.kind].categorie} ${x.cls} ${_e.immo > 0 ? "frozen" : ""}" ${x.attr}>${nn(_e.kind, N === t ? "own" : "foe")}<span>${plShort(_e.kind)}</span>${cb(_e, e)}</button>`;
+    })
+    .join("")}</div>`;
 }
 var gr = (e, t) => {
   if (t.t !== "skill") return [];
@@ -62592,29 +62890,23 @@ function TC() {
     <div class="gcd ${e.current === t ? "me" : "foe"}"><div class="gbr"><i id="hud-bar" class="${Ge <= 10 && dt ? "warn" : ""}" style="width:${dt ? (Ge / Dl) * 100 : 100}%"></i><b id="hud-left" class="${Ge <= 10 && dt ? "warn" : ""}">${dt ? Math.ceil(Ge) + " s" : "…"}</b></div></div>
   </div>`
       : "",
-    ne = (N, Q) => {
-      let _e = e.pieces[e.kingId[N]],
-        pe =
-          N === t && i && m
-            ? '<button class="tokbtn" data-a="token" aria-label="Jeton bonus : +1 cristal">+1</button>'
-            : e.token[N]
-              ? '<span class="jt">jeton</span>'
-              : "",
-        qe =
-          N === t
-            ? Qu(Ze().profile?.name ?? "joueur") % 8
-            : (Qu(String(p.level)) + 3) % 8;
-      return `<div class="pstrip ${Q}"><div class="pav">${N === t && !p.hot && Fe?.avatar ? pr(Fe.avatar, Fe.name, 28) : pd(qe, Cl(Ze().skin, N))}</div><b class="pnm">${Ne(N === t ? (p.hot ? "Joueur " + (t + 1) : (Fe?.name ?? "Vous")) : nd())}</b><i class="rl">J${N + 1}</i><div class="pin"><span class="hrt">${d(N)}</span><span class="mn2">◆ ${e.mana[N]}/${e.maxMana[N]}</span></div>${pe}</div>`;
-    },
+    ne = (N, Q) =>
+      rStrip(
+        e,
+        N,
+        Q,
+        t,
+        N === t && i && m
+          ? '<button class="tokbtn" data-a="token" aria-label="Jeton bonus : +1 cristal">+1</button>'
+          : e.token[N]
+            ? '<span class="jt">jeton</span>'
+            : "",
+      ),
     R = (N, Q) =>
-      `<div class="roster ${Q}">${e.pieces
-        .filter((_e) => _e.owner === N)
-        .sort((_e, pe) => Number(pe.king) - Number(_e.king))
-        .map(
-          (_e) =>
-            `<button class="rchip ${xt[_e.kind].categorie} ${_e.id === p.sel ? "sel" : ""} ${_e.immo > 0 ? "frozen" : ""}" data-a="rost" data-v="${_e.id}">${nn(_e.kind, N === t ? "own" : "foe")}<span>${Ne(xt[_e.kind].nom.replace(/^(Le |La |L'|Les )?(Roi )?/, ""))}</span>${cb(_e, e)}</button>`,
-        )
-        .join("")}</div>`;
+      rRoster(e, N, Q, t, (_e) => ({
+        cls: _e.id === p.sel ? "sel" : "",
+        attr: `data-a="rost" data-v="${_e.id}"`,
+      }));
   if (
     ((St.innerHTML = `
   <div class="play">
@@ -62873,7 +63165,7 @@ function vx() {
   } else if (p.hot) t = [p.p0, So()];
   else if (p.me === 0) {
     let n = So();
-    t = [n, p.bot.place(p.kings, p.d.picks, 1, p.rng, n)];
+    t = [n, p.aiPlace ?? p.bot.place(p.kings, p.d.picks, 1, p.rng, n)];
   } else t = [p.aiPlace, So()];
   if (((p.s = Eu(p.kings, p.d.picks, t)), e))
     (Zb(p.s, p.me, e.hh), Zb(p.s, pn(), e.hb));
@@ -63260,6 +63552,7 @@ function OC(e, t, n, i, s) {
     (p.slots = Array(6).fill(null)),
     (p.trayPick = null),
     (p.aiPlace = t === 1 ? p.bot.place(p.kings, p.d.picks, 0, p.rng) : null),
+    plStart(),
     oe());
 }
 function DC(e) {
@@ -64038,8 +64331,8 @@ function QC() {
       !tt && p.me === 1 ? p.bot.place(p.kings, p.d.picks, 0, p.rng) : null),
     tt)
   )
-    ((tt.phase = "place"), (bs = p.me === 1 ? "Le J1 place ses unités…" : ""));
-  if ((oe(), tt)) wa();
+    ((tt.phase = "place"), (bs = ""));
+  if ((plStart(), oe(), tt)) wa();
 }
 function e3() {
   ((p.screen = "place"),
@@ -64048,6 +64341,7 @@ function e3() {
     (p.aiPlace = null),
     (p.me = 0),
     (p.pass = 0),
+    plStart(),
     oe());
 }
 function s0(e) {
@@ -64424,7 +64718,7 @@ function wa() {
   }
   if (e.phase === "place" && p.screen === "place") {
     if (p.me === 1 && !p.aiPlace && t.p?.[0])
-      ((p.aiPlace = JSON.parse(t.p[0])), (bs = ""), oe());
+      ((p.aiPlace = JSON.parse(t.p[0])), (bs = ""), oe(), plReveal());
     if (e.placed && t.p?.[0] && t.p?.[1]) {
       ((e.phase = "play"), (bs = ""), vx());
       return;
@@ -64486,7 +64780,8 @@ function o3() {
   if (e.placed) return;
   ((e.placed = !0),
     ps(e.id, `${Ma()}/p/${p.me}`, JSON.stringify(So())),
-    (bs = "En attente de l'adversaire…"),
+    (bs = ""),
+    (p.pl.stage = "foe"),
     oe(),
     wa());
 }
@@ -64759,6 +65054,7 @@ document.addEventListener("contextmenu", (e) => {
   if (e.target.closest(h3)) e.preventDefault();
 });
 St.addEventListener("pointerdown", (e) => {
+  if (p.screen === "place" && e.target.closest('[data-a="plchip"]')) return;
   let t = e.target,
     n =
       t.closest("[data-k]")?.dataset.k ??
@@ -64925,26 +65221,17 @@ St.addEventListener("click", (e) => {
       if (tt) kx(p.draftSel);
       return (gd(p.d, p.draftSel), (p.draftSel = null), fr());
     }
-    case "foeinfo":
-      return ((Nl = Nl === i ? null : i), oe());
-    case "tray":
-      return (
-        (Nl = null),
-        (p.trayPick = p.trayPick === Number(i) ? null : Number(i)),
-        oe()
-      );
-    case "slot": {
-      let a = Number(i),
-        r = p.slots[a];
-      if (p.trayPick !== null) {
-        let o = p.trayPick,
-          l = p.slots.indexOf(o);
-        if (l >= 0) p.slots[l] = null;
-        ((p.slots[a] = o), (p.trayPick = r !== null ? r : null));
-      } else if (r !== null) ((p.trayPick = r), (p.slots[a] = null));
-      return oe();
+    case "plok":
+      return ((p.pl.msg = ""), oe());
+    case "plfoe":
+      return ((Nl = Nl === i ? null : i), (p.trayPick = null), oe());
+    case "plchip": {
+      let a = Number(i);
+      if (p.pl.stage !== "mine") return plRefuse();
+      return ((Nl = null), (p.trayPick = p.trayPick === a ? null : a), oe());
     }
     case "randplace": {
+      if (p.pl.stage !== "mine") return plRefuse();
       let a = p.rng.shuffle([0, 1, 2, 3, 4, 5]).slice(0, 5);
       return (
         (p.slots = Array(6).fill(null)),
@@ -64956,16 +65243,28 @@ St.addEventListener("click", (e) => {
       );
     }
     case "placeok":
+      if (p.pl.stage !== "mine") return plRefuse();
+      if (So().filter((a) => a !== void 0).length < 5)
+        return Ao("Placez d'abord vos 5 unités.");
       if (tt) return o3();
       if (p.hot && p.me === 0)
         return (
           (p.p0 = So()),
           (p.aiPlace = p.p0),
           (p.slots = Array(6).fill(null)),
-          (p.trayPick = null),
           (p.me = 1),
           (p.pass = 1),
+          plStart(),
           oe()
+        );
+      if (!p.hot && p.me === 0)
+        return (
+          (p.aiPlace = p.bot.place(p.kings, p.d.picks, 1, p.rng, So())),
+          (p.pl.stage = "foe"),
+          (p.pl.shown = 0),
+          (p.trayPick = null),
+          oe(),
+          plReveal()
         );
       return vx();
     case "cell":
@@ -65465,14 +65764,17 @@ function Cx() {
   return (c0(t, lx), t);
 }
 window.setInterval(() => {
-  if (p.screen !== "place") {
+  if (p.screen !== "place" || p.pl?.stage !== "mine") {
     jp = "";
     return;
   }
+  if (zt.loadingUnits?.()) Kp = Date.now();
   if (p.pass >= 0 && p.hot) return;
   if (Cx() <= 0) {
     let e = Gl(),
       t = p.rng.shuffle([0, 1, 2, 3, 4, 5].filter((n) => p.slots[n] === null));
+    plDragEnd();
+    p.pl.msg = "";
     (e.forEach((n, i) => {
       if (!p.slots.includes(i)) {
         let s = t.pop();
