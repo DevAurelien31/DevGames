@@ -518,7 +518,7 @@ var d0 = [
     portee: "1 case",
     cible: "1 ennemi adjacent",
     effet:
-      "Fonce sur un ennemi adjacent (diagonales comprises), le repousse d'une case dans la même direction et prend sa place.",
+      "Fonce sur un ennemi adjacent, le repousse d'une case dans la même direction et prend sa place.",
   },
   {
     id: "provocateur",
@@ -544,7 +544,7 @@ var d0 = [
     portee: "2 cases (carré 5×5)",
     cible: "Tous les ennemis à portée",
     effet:
-      "Attire d'une case vers lui tous les ennemis situés à portée 2 (carré 5×5, diagonales et « L » compris). Pour un « L », vous choisissez la case d'arrivée parmi les cases libres adjacentes à lui. Recharge : 1 tour sur 2.",
+      "Attire d'une case vers lui tous les ennemis situés à portée 2. Pour un « L », vous choisissez la case d'arrivée parmi les cases libres adjacentes à lui. Recharge : 1 tour sur 2.",
   },
   {
     id: "mur_de_glace",
@@ -557,7 +557,7 @@ var d0 = [
     portee: "2 cases (carré 5×5)",
     cible: "Case libre",
     effet:
-      "Pose un mur sur une case libre du carré 5×5 autour de lui (portée 2, diagonales comprises). Le mur bloque le passage et la vue, et disparaît au début de votre 2e tour suivant. Recharge : 1 tour sur 2.",
+      "Pose un mur sur une case libre du carré 5×5 autour de lui. Le mur bloque le passage et la vue, et disparaît au début de votre 2e tour suivant. Recharge : 1 tour sur 2.",
   },
   {
     id: "trappeur",
@@ -570,7 +570,7 @@ var d0 = [
     portee: "2 cases (carré 5×5)",
     cible: "2 cases libres non adjacentes entre elles",
     effet:
-      "Pose 2 pièges sur des cases libres du carré 5×5 autour de lui (portée 2, diagonales comprises). Une pièce qui entre sur un piège est immobilisée. Un nouveau lancer retire les anciens pièges. Recharge : 1 tour sur 2.",
+      "Pose 2 pièges sur des cases libres du carré 5×5 autour de lui. Une pièce qui entre sur un piège est immobilisée. Un nouveau lancer retire les anciens pièges. Recharge : 1 tour sur 2.",
   },
   {
     id: "telekinesiste",
@@ -583,7 +583,7 @@ var d0 = [
     portee: "2 cases (ligne de vue)",
     cible: "1 ennemi",
     effet:
-      "Déplace un ennemi à portée 2 en ligne (8 directions, ligne de vue) sur une case libre adjacente à lui, puis l'immobilise. Recharge : 1 tour sur 2.",
+      "Déplace un ennemi à portée 2 en ligne de vue sur une case libre adjacente à lui, puis l'immobilise. Recharge : 1 tour sur 2.",
   },
   {
     id: "mage_chaine",
@@ -596,7 +596,7 @@ var d0 = [
     portee: "2 cases (ligne de vue)",
     cible: "1 ennemi + 1 rebond",
     effet:
-      "Immobilise un ennemi à portée 2 en ligne (8 directions, ligne de vue) et un second ennemi adjacent au premier.",
+      "Immobilise un premier ennemi à portée 2 en ligne de vue et un second ennemi adjacent au premier.",
   },
   {
     id: "gardien_du_roi",
@@ -632,7 +632,7 @@ var d0 = [
     passif: !1,
     portee: "Globale",
     cible: "Équipe",
-    effet: "Gagne 2 mana (coût 1, soit +1 net). Recharge : 1 tour sur 2.",
+    effet: "Génère 2 de mana. Recharge : 1 tour sur 2.",
   },
   {
     id: "anti_cc",
@@ -671,7 +671,7 @@ var d0 = [
     portee: "2 cases en ligne droite",
     cible: "Soi-même",
     effet:
-      "Passif : avance de 2 cases en ligne droite (sans traverser de pièce) un tour sur 3, et de 1 case les autres tours.",
+      "Passif : avance de 2 cases en ligne droite (hors diagonale, sans traverser de pièce) un tour sur 3, et de 1 case les autres tours.",
   },
   {
     id: "sauteur",
@@ -684,7 +684,7 @@ var d0 = [
     portee: "1 case",
     cible: "1 pièce adjacente",
     effet:
-      "Saute par-dessus une pièce adjacente en ligne droite (haut, bas, gauche, droite : pas de diagonales) vers la case libre derrière. Pas d'attaque de base ce tour après le saut. Recharge : 1 tour sur 2.",
+      "Saute par-dessus une unité adjacente en ligne droite (hors diagonale) vers la case libre derrière. Pas d'attaque de base ce tour après le saut. Recharge : 1 tour sur 2.",
   },
   {
     id: "insaisissable",
@@ -709,8 +709,7 @@ var d0 = [
     passif: !1,
     portee: "1 case",
     cible: "1 unité non-roi alliée ou ennemie",
-    effet:
-      "Échange sa place avec une unité adjacente (8 cases, diagonales comprises, hors Roi).",
+    effet: "Échange sa place avec une unité adjacente, hors Roi.",
   },
 ];
 var xt = {},
@@ -34656,6 +34655,21 @@ function Mg() {
   );
 }
 var Ch = null;
+var Ch2;
+function yu2() {
+  if (Ch2) return Ch2;
+  let [e, t] = er(256);
+  ((t.fillStyle = "rgba(255,255,255,.58)"),
+    t.beginPath(),
+    t.roundRect(14, 14, 228, 228, 26),
+    t.fill());
+  ((t.lineWidth = 18),
+    (t.strokeStyle = "rgba(255,255,255,1)"),
+    t.beginPath(),
+    t.roundRect(24, 24, 208, 208, 22),
+    t.stroke());
+  return (Ch2 = tr(e, !0));
+}
 function yu() {
   if (Ch) return Ch;
   let [e, t] = er(256),
@@ -38116,8 +38130,8 @@ function zh(e, t) {
         ge = 0.42999999999999994;
       for (let we of pe) {
         let Je = Gt[we.qz > 0 ? 0 : 1],
-          nt = we.qx * ke,
-          Pe = we.qz * Ae,
+          nt = we.qx * (we.qz > 0 ? ke - 0.045 : ke),
+          Pe = we.qz > 0 ? Ae + 0.1 : -Ae, // bas : pointe du cristal sur les repères de l'utilisateur
           ze = new Jt();
         (ze.position.set(nt, 0.42999999999999994, Pe),
           c.add(ze),
@@ -38140,9 +38154,13 @@ function zh(e, t) {
             flatShading: !0,
           }),
         );
+        // pivot à la pointe du cristal : en bas, on l'incline pour qu'il paraisse
+        // droit à l'écran au-dessus du repère (sinon la perspective le sort du cadre)
+        let tip = new Jt();
+        ((tip.position.y = -0.048), ze.add(tip));
         (B.scale.set(1.15, 2.2, 1.15),
-          (B.position.y = 0.7),
-          ze.add(B),
+          (B.position.y = 0.748),
+          tip.add(B),
           _.push(B));
         let ve = new An(
           new vn({
@@ -38155,7 +38173,17 @@ function zh(e, t) {
             toneMapped: !1,
           }),
         );
-        (ve.scale.set(2.2, 2.2, 1), (ve.position.y = 0.55), ze.add(ve));
+        (ve.scale.set(2.2, 2.2, 1), (ve.position.y = 0.6), tip.add(ve));
+        if (we.qz > 0) {
+          tip.scale.setScalar(0.66);
+          let up = new L(),
+            y = new L(0, 1, 0);
+          je.onBeforeRender = (rd, sc, cam) => {
+            // axe parallèle à l'écran : le cristal se dresse droit, sans raccourci
+            up.set(0, 1, 0).applyQuaternion(cam.quaternion);
+            tip.quaternion.setFromUnitVectors(y, up);
+          };
+        }
         let ee = new Ti(Je, 3, 6, 2);
         ((ee.position.y = 0.9), ze.add(ee));
         {
@@ -39130,23 +39158,22 @@ function SE(e, t, n, i = () => {}) {
   }
   let Y = new Map(),
     ne = {
-      move: 7208860,
-      atk: 16734810,
-      skill: 12029183,
-      pick: 9429247,
-      last: 16761674,
+      move: 0x16c35a,
+      atk: 0xf43f3f,
+      skill: 0x9d5cff,
+      pick: 0x00b8d9,
+      last: 0xffb020,
       hover: 16777215,
-    },
+    }, // couleurs saturées : visibles sur cases blanches ET sombres
     R = [],
     N = [],
     Q = new di(0.93 * It, 0.93 * It),
     _e = (E) =>
       new Mt({
-        map: yu(),
-        color: new me(E).multiplyScalar(2.6),
+        map: yu2(),
+        color: new me(E),
         transparent: !0,
         opacity: 0,
-        blending: Zt,
         depthWrite: !1,
         toneMapped: !1,
       }),
@@ -39154,7 +39181,7 @@ function SE(e, t, n, i = () => {}) {
     qe = (() => {
       let E = new Ji(),
         A = 0.46 * It,
-        F = 0.4 * It;
+        F = 0.33 * It;
       (E.moveTo(-A, -A),
         E.lineTo(A, -A),
         E.lineTo(A, A),
@@ -39175,7 +39202,7 @@ function SE(e, t, n, i = () => {}) {
       Object.keys(ne).map((E) => [
         E,
         new Mt({
-          color: new me(ne[E]).multiplyScalar(2.2),
+          color: new me(ne[E]),
           transparent: !0,
           opacity: E === "last" ? 0.5 : 0.95,
           depthWrite: !1,
@@ -39860,10 +39887,10 @@ function SE(e, t, n, i = () => {}) {
             let P = N[X];
             V.material.opacity =
               P === "hover"
-                ? 0.5
+                ? 0.55
                 : P === "last"
-                  ? 0.28
-                  : 0.55 + 0.3 * Math.sin(m * 5 + X);
+                  ? 0.5
+                  : 0.72 + 0.25 * Math.sin(m * 5 + X);
           }
         }),
         D(A));
@@ -60915,7 +60942,9 @@ async function dp(e) {
     }
   let n = await db(
     `${t.identityURL ?? "https://identitytoolkit.googleapis.com"}/v1/accounts:signUp?key=${t.apiKey}`,
-    { returnSecureToken: !0 },
+    {
+      returnSecureToken: !0,
+    },
   );
   return (
     (lp = n.idToken),
@@ -61227,7 +61256,7 @@ function nn(e, t, n = "") {
 }
 function bo(e) {
   let t = xt[e];
-  return `<div class="info"><b>${Ne(t.nom)}</b> <span class="tag">${t.categorie} · ${t.passif ? "passif" : "coût " + t.cout}${t.once ? " · 1 usage" : ""}${t.cooldown ? " · recharge" : ""} · portée ${Ne(t.portee)}</span><p class="small">${Ne(t.effet)}</p></div>`;
+  return `<div class="info"><b>${Ne(t.nom)}</b><div class="itag"><span class="tag">${t.categorie} · ${t.passif ? "passif" : "coût " + t.cout}${t.once ? " · 1 usage" : ""}${t.cooldown ? " · recharge" : ""} · portée ${Ne(t.portee)}</span></div><p class="small">${Ne(t.effet)}</p></div>`;
 }
 var Ob = `<div class="rules">
 <p><b>But :</b> faire tomber à 0 PV le Roi adverse (2 PV). Chaque camp a un Roi et 4 unités sur sa ligne de départ.</p>
@@ -62307,7 +62336,7 @@ function SC() {
           ? n.kind === "ban"
             ? "À vous de bannir une unité"
             : "À vous de choisir une unité"
-          : `L'IA ${n.kind === "ban" ? "bannit…" : "choisit…"}`,
+          : `L'adversaire ${n.kind === "ban" ? "bannit…" : "choisit…"}`,
     M = i && p.draftSel && e.pool.includes(p.draftSel);
   ((St.innerHTML = `<div class="dhead ${k}"><div class="dph">${t ? "Terminé" : n.kind === "ban" ? "Phase de bannissement" : "Phase de sélection"}</div><div class="dturn ${i ? "mine" : ""}">${t ? "" : `<span class="rl r${n.player}">J${n.player + 1}</span> `}${C}</div>${t ? '<div class="dtm"><div class="dtb"><i style="width:0"></i></div><b>—</b></div>' : '<div class="dtm"><div class="dtb"><i id="dr-bar"></i></div><b id="dr-left"></b></div>'}</div>
   ${v(0)}

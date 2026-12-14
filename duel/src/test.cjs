@@ -24,7 +24,7 @@ const server = http.createServer((req, res) => {
   await new Promise((ok) => server.listen(0, ok));
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   try {
-    const p = await browser.newPage({ viewport: { width: 360, height: 780 } });
+    const p = await browser.newPage({ viewport: { width: +process.env.W || 360, height: +process.env.H || 780 } });
     p.setDefaultTimeout(30000);
     const errors = [];
     p.on('pageerror', (e) => errors.push(e.message));
@@ -47,6 +47,8 @@ const server = http.createServer((req, res) => {
     await p.waitForSelector('#bvhost canvas', { timeout: 60000 });
     for (let i = 0; i < 60 && (await p.innerText('body')).includes('Chargement'); i++) await p.waitForTimeout(1000);
     await p.waitForTimeout(9000);
+    const r = await p.locator('#bvhost canvas').boundingBox();
+    console.log('canvas', JSON.stringify(r), await p.evaluate(() => JSON.stringify((window.__towers || []).slice(-4).map((t) => [t.position.x, t.position.y, t.position.z].map((v) => +v.toFixed(3))))));
     await p.screenshot({ path: path.join(shots, 'partie.png'), timeout: 120000 });
     if (errors.length) throw new Error('erreurs JavaScript : ' + errors.slice(0, 5).join(' | '));
     console.log('OK : partie lancée sans erreur JavaScript');

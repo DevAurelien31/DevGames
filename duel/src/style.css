@@ -4313,3 +4313,13 @@ body {
   overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
 }
+
+.info .itag {
+  margin: 4px 0 5px;
+}
+.play .infoc .info .itag {
+  margin: 2px 0 4px;
+}
+.info .itag .tag {
+  display: inline-block;
+}

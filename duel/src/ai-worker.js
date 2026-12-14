@@ -111,7 +111,7 @@ var re = [
     portee: "1 case",
     cible: "1 ennemi adjacent",
     effet:
-      "Fonce sur un ennemi adjacent (diagonales comprises), le repousse d'une case dans la même direction et prend sa place.",
+      "Fonce sur un ennemi adjacent, le repousse d'une case dans la même direction et prend sa place.",
   },
   {
     id: "provocateur",
@@ -137,7 +137,7 @@ var re = [
     portee: "2 cases (carré 5×5)",
     cible: "Tous les ennemis à portée",
     effet:
-      "Attire d'une case vers lui tous les ennemis situés à portée 2 (carré 5×5, diagonales et « L » compris). Pour un « L », vous choisissez la case d'arrivée parmi les cases libres adjacentes à lui. Recharge : 1 tour sur 2.",
+      "Attire d'une case vers lui tous les ennemis situés à portée 2. Pour un « L », vous choisissez la case d'arrivée parmi les cases libres adjacentes à lui. Recharge : 1 tour sur 2.",
   },
   {
     id: "mur_de_glace",
@@ -150,7 +150,7 @@ var re = [
     portee: "2 cases (carré 5×5)",
     cible: "Case libre",
     effet:
-      "Pose un mur sur une case libre du carré 5×5 autour de lui (portée 2, diagonales comprises). Le mur bloque le passage et la vue, et disparaît au début de votre 2e tour suivant. Recharge : 1 tour sur 2.",
+      "Pose un mur sur une case libre du carré 5×5 autour de lui. Le mur bloque le passage et la vue, et disparaît au début de votre 2e tour suivant. Recharge : 1 tour sur 2.",
   },
   {
     id: "trappeur",
@@ -163,7 +163,7 @@ var re = [
     portee: "2 cases (carré 5×5)",
     cible: "2 cases libres non adjacentes entre elles",
     effet:
-      "Pose 2 pièges sur des cases libres du carré 5×5 autour de lui (portée 2, diagonales comprises). Une pièce qui entre sur un piège est immobilisée. Un nouveau lancer retire les anciens pièges. Recharge : 1 tour sur 2.",
+      "Pose 2 pièges sur des cases libres du carré 5×5 autour de lui. Une pièce qui entre sur un piège est immobilisée. Un nouveau lancer retire les anciens pièges. Recharge : 1 tour sur 2.",
   },
   {
     id: "telekinesiste",
@@ -176,7 +176,7 @@ var re = [
     portee: "2 cases (ligne de vue)",
     cible: "1 ennemi",
     effet:
-      "Déplace un ennemi à portée 2 en ligne (8 directions, ligne de vue) sur une case libre adjacente à lui, puis l'immobilise. Recharge : 1 tour sur 2.",
+      "Déplace un ennemi à portée 2 en ligne de vue sur une case libre adjacente à lui, puis l'immobilise. Recharge : 1 tour sur 2.",
   },
   {
     id: "mage_chaine",
@@ -189,7 +189,7 @@ var re = [
     portee: "2 cases (ligne de vue)",
     cible: "1 ennemi + 1 rebond",
     effet:
-      "Immobilise un ennemi à portée 2 en ligne (8 directions, ligne de vue) et un second ennemi adjacent au premier.",
+      "Immobilise un premier ennemi à portée 2 en ligne de vue et un second ennemi adjacent au premier.",
   },
   {
     id: "gardien_du_roi",
@@ -225,7 +225,7 @@ var re = [
     passif: !1,
     portee: "Globale",
     cible: "Équipe",
-    effet: "Gagne 2 mana (coût 1, soit +1 net). Recharge : 1 tour sur 2.",
+    effet: "Génère 2 de mana. Recharge : 1 tour sur 2.",
   },
   {
     id: "anti_cc",
@@ -264,7 +264,7 @@ var re = [
     portee: "2 cases en ligne droite",
     cible: "Soi-même",
     effet:
-      "Passif : avance de 2 cases en ligne droite (sans traverser de pièce) un tour sur 3, et de 1 case les autres tours.",
+      "Passif : avance de 2 cases en ligne droite (hors diagonale, sans traverser de pièce) un tour sur 3, et de 1 case les autres tours.",
   },
   {
     id: "sauteur",
@@ -277,7 +277,7 @@ var re = [
     portee: "1 case",
     cible: "1 pièce adjacente",
     effet:
-      "Saute par-dessus une pièce adjacente en ligne droite (haut, bas, gauche, droite : pas de diagonales) vers la case libre derrière. Pas d'attaque de base ce tour après le saut. Recharge : 1 tour sur 2.",
+      "Saute par-dessus une unité adjacente en ligne droite (hors diagonale) vers la case libre derrière. Pas d'attaque de base ce tour après le saut. Recharge : 1 tour sur 2.",
   },
   {
     id: "insaisissable",
@@ -303,7 +303,7 @@ var re = [
     portee: "1 case",
     cible: "1 unité non-roi alliée ou ennemie",
     effet:
-      "Échange sa place avec une unité adjacente (8 cases, diagonales comprises, hors Roi).",
+      "Échange sa place avec une unité adjacente, hors Roi.",
   },
 ];
 var D = {},
