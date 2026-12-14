@@ -6,7 +6,7 @@
 4. Onglet **Règles** → coller le contenu de `online/database.rules.json` → Publier.
 5. Paramètres du projet (roue dentée) → Général → « Vos applications » → Web (</>) → noter `apiKey`.
    L'URL de la base (`https://<projet>-default-rtdb.europe-west1.firebasedatabase.app`) est affichée dans Realtime Database.
-6. Remplir `fbconfig.json` (à côté de `index.html` dans `duel/` et `duel/3d/`) :
+6. Remplir `fbconfig.json` (à côté de `index.html` dans `duel/3d/`) :
    `{"apiKey":"…","databaseURL":"https://….firebasedatabase.app"}`
 7. Authentication → Settings → Domaines autorisés : ajouter `devaurelien31.github.io`.
 8. (Recommandé) Google Cloud → Identifiants → restreindre la clé API aux référents `https://devaurelien31.github.io/*`.
