@@ -62122,6 +62122,8 @@ function vC() {
       return xC();
     case "match":
       return _C();
+    case "duoset":
+      return duoSet();
     case "stats":
       return ZC();
     case "king":
@@ -62157,9 +62159,10 @@ function fx() {
     ? `<div class="overlay"><div class="card"><h2>Règles</h2>${Ob}${lb()}<button class="btn" data-a="rules">Fermer</button></div></div>`
     : "";
 }
-var md = () =>
+var duoN = (side) => (side ^ (p.swap || 0)) + 1,
+  md = () =>
     p.pass >= 0
-      ? `<div class="overlay solid"><div class="card"><h2>Joueur ${p.pass + 1}</h2><p class="muted">Passez l'appareil au joueur ${p.pass + 1}, puis touchez « Prêt ».</p><button class="btn" data-a="ready">Prêt</button></div></div>`
+      ? `<div class="overlay solid pass r${p.pass}"><div class="card"><span class="rl r${p.pass}">J${p.pass + 1}</span><h2>Joueur ${duoN(p.pass)}</h2><p class="muted">Passez l'appareil au joueur ${duoN(p.pass)}, puis touchez « Prêt ».</p><button class="btn" data-a="ready">Prêt</button></div></div>`
       : "",
   Ki = (e = "menu") =>
     `<button class="btn ghost" data-a="${e}">Retour</button>`,
@@ -62273,12 +62276,42 @@ function _C() {
   <div class="seg" style="grid-template-columns:1fr 1fr">${Jp.map((t, n) => `<button class="opt ${p.hand === n && !cr ? "on" : ""}" data-a="hand" data-v="${n}"><b>${t.name}</b><span>${t.desc}</span></button>`).join("")}<button class="opt ${cr ? "on" : ""}" data-a="rndhand" style="grid-column:1/3"><b>\uD83C\uDFB2 Hasard</b><span>Défis tirés au sort</span></button></div>
   <button class="btn" data-a="start">Jouer</button>`;
 }
+function duoSet() {
+  St.innerHTML = `
+  <div class="row between"><h2>Duo</h2>${Ki("match")}</div>
+  <p class="muted small">À deux sur le même appareil. Mêmes règles et mêmes écrans que les matchs contre l'IA ; une fenêtre aux couleurs du joueur indique quand passer l'appareil.</p>
+  <h2 class="sec">Format :</h2>
+  <div class="seg" style="grid-template-columns:1fr 1fr">
+    <button class="opt ${gs === 1 ? "on" : ""}" data-a="bo" data-v="1"><b>Bo1</b><span>Une seule partie</span></button>
+    <button class="opt ${gs === 3 ? "on" : ""}" data-a="bo" data-v="3"><b>Bo3</b><span>Premier à 2 manches</span></button>
+  </div>
+  <p class="muted small">${Jb()}</p>
+  <button class="btn" data-a="duostart">Jouer</button>`;
+}
+// une manche en duo : les camps s'inversent d'une manche à l'autre
+function duoGame() {
+  let a = p.hand;
+  ((p = mr("R4", 0)),
+    (p.hand = a),
+    (p.hot = !0),
+    (p.swap = (Qe.game - 1) % 2),
+    (p.ctx = {
+      kind: "duo",
+      foeName: "",
+      hb: { mana: 0, hp: 0 },
+      hh: { mana: 0, hp: 0 },
+      idx: 0,
+    }),
+    (p.screen = "king"),
+    (p.pass = 0),
+    oe());
+}
 function yC() {
   let e = p.kingSel,
     t = p.hot
-      ? `Joueur ${p.me + 1}, choisissez votre Roi`
+      ? `Joueur ${duoN(p.me)}, choisissez votre Roi`
       : "Choisissez votre Roi";
-  ((St.innerHTML = `<div class="dhead pick"><div class="dph">Choix du Roi</div><div class="dturn mine">${t}</div><div class="dtm"><div class="dtb"><i id="dr-bar"></i></div><b id="dr-left"></b></div></div>
+  ((St.innerHTML = `<div class="dhead pick"><div class="dph">Choix du Roi</div><div class="dturn mine"><span class="rl r${p.me}">J${p.me + 1}</span> ${t}</div><div class="dtm"><div class="dtb"><i id="dr-bar"></i></div><b id="dr-left"></b></div></div>
   <div class="pgrid4">${Nt.map((n) => `<button class="pc ${xt[n].categorie} ${e === n ? "on" : ""}" data-a="king" data-v="${n}">${nn(n, "own")}<span class="nm">${Ne(zn(n).replace(/^Le Roi /, ""))}</span></button>`).join("")}</div>
   <div class="card finfo">${e ? bo(e) : '<p class="muted">Touchez un Roi pour lire sa fiche.</p>'}</div>
   <div class="dbar"><button class="btn ghost" data-a="rndking" style="margin-bottom:6px;width:100%">\uD83C\uDFB2 Roi au hasard</button><button class="btn big" data-a="kingok" ${e ? "" : "disabled"}>Choisir ${e ? Ne(zn(e)) : "ce Roi"}</button></div>${md()}`),
@@ -62330,7 +62363,7 @@ function SC() {
       return -1;
     },
     v = (S) =>
-      `<div class="tm ${s(S)} r${S}"><div class="tmh"><span class="rl r${S}">J${S + 1}</span> ${p.hot ? `Joueur ${S + 1}` : S === p.me ? `${Ne(Ze().profile?.name ?? "Vous")} · Elo ${Ze().profile?.elo ?? 0}` : `${Ne(nd())}${Xs[p.level] !== void 0 ? ` · Elo ${Xs[p.level]}` : ""}`}</div><div class="tms"><div class="pcol">${nn(p.kings[S], s(S))}<span class="snm">${Ne(zn(p.kings[S]).replace(/^(Le |La |L'|Les )?(Roi )?/, ""))}</span></div>${[
+      `<div class="tm ${s(S)} r${S}"><div class="tmh"><span class="rl r${S}">J${S + 1}</span> ${p.hot ? `Joueur ${duoN(S)}` : S === p.me ? `${Ne(Ze().profile?.name ?? "Vous")} · Elo ${Ze().profile?.elo ?? 0}` : `${Ne(nd())}${Xs[p.level] !== void 0 ? ` · Elo ${Xs[p.level]}` : ""}`}</div><div class="tms"><div class="pcol">${nn(p.kings[S], s(S))}<span class="snm">${Ne(zn(p.kings[S]).replace(/^(Le |La |L'|Les )?(Roi )?/, ""))}</span></div>${[
         0, 1, 2, 3,
       ]
         .map((O) => {
@@ -62361,7 +62394,7 @@ function SC() {
     C = t
       ? "Draft terminée"
       : p.hot
-        ? `Joueur ${n.player + 1} : ${n.kind === "ban" ? "bannit" : "choisit"}`
+        ? `Joueur ${duoN(n.player)} : ${n.kind === "ban" ? "bannit" : "choisit"}`
         : i
           ? n.kind === "ban"
             ? "À vous de bannir une unité"
@@ -62484,7 +62517,7 @@ function kC() {
     foe = pn(),
     mine = st.stage === "mine",
     placed = p.slots.filter((u) => u !== null).length,
-    myName = p.hot ? "Joueur " + (me + 1) : (Ze().profile?.name ?? "Vous"),
+    myName = p.hot ? "Joueur " + duoN(me) : (Ze().profile?.name ?? "Vous"),
     foeElo = Xs[p.level],
     step = (o) => {
       let done =
@@ -62676,7 +62709,8 @@ document.addEventListener("pointercancel", () => {
 document.addEventListener(
   "click",
   (e) => {
-    if (performance.now() - plSwallow < 300) (e.stopPropagation(), e.preventDefault());
+    if (performance.now() - plSwallow < 300)
+      (e.stopPropagation(), e.preventDefault());
   },
   !0,
 );
@@ -62685,7 +62719,7 @@ document.addEventListener(
 function rStrip(e, N, Q, t, pe) {
   let Fe = Ze().profile,
     qe = N === t ? Qu(Fe?.name ?? "joueur") % 8 : (Qu(String(p.level)) + 3) % 8;
-  return `<div class="pstrip ${Q}"><div class="pav">${N === t && !p.hot && Fe?.avatar ? pr(Fe.avatar, Fe.name, 28) : pd(qe, Cl(Ze().skin, N))}</div><b class="pnm">${Ne(N === t ? (p.hot ? "Joueur " + (t + 1) : (Fe?.name ?? "Vous")) : nd())}</b><i class="rl">J${N + 1}</i><div class="pin"><span class="hrt">${"♥".repeat(Math.max(0, e.pieces[e.kingId[N]].hp))}</span><span class="mn2">◆ ${e.mana[N]}/${e.maxMana[N]}</span></div>${pe}</div>`;
+  return `<div class="pstrip ${Q}"><div class="pav">${N === t && !p.hot && Fe?.avatar ? pr(Fe.avatar, Fe.name, 28) : pd(qe, Cl(Ze().skin, N))}</div><b class="pnm">${Ne(N === t ? (p.hot ? "Joueur " + duoN(t) : (Fe?.name ?? "Vous")) : nd())}</b><i class="rl">J${N + 1}</i><div class="pin"><span class="hrt">${"♥".repeat(Math.max(0, e.pieces[e.kingId[N]].hp))}</span><span class="mn2">◆ ${e.mana[N]}/${e.maxMana[N]}</span></div>${pe}</div>`;
 }
 function rRoster(e, N, Q, t, extra) {
   return `<div class="roster ${Q}">${e.pieces
@@ -62727,7 +62761,7 @@ var ms = () => p.ctx?.kind === "puzzle",
     p.ctx?.online
       ? p.ctx.foeName
       : p.hot
-        ? `Joueur ${pn() + 1}`
+        ? `Joueur ${duoN(pn())}`
         : ms()
           ? "Adversaire"
           : p.ctx?.kind === "tuto"
@@ -62861,7 +62895,7 @@ function TC() {
         : "",
     Ke = ms()
       ? `${p.undo.length} action${p.undo.length > 1 ? "s" : ""}`
-      : `${Qe && Qe.bo === 3 && !p.hot ? dC(Qe) + " · " : ""}${b} · ${p.hot ? `Joueur ${e.current + 1}` : e.current === t ? "à vous" : "à l'IA"}`,
+      : `${Qe && Qe.bo === 3 && !p.hot ? dC(Qe) + " · " : p.hot && Qe?.bo === 3 ? `Manche ${Qe.game} · ` : ""}${b} · ${p.hot ? `Joueur ${duoN(e.current)}` : e.current === t ? "à vous" : "à l'IA"}`,
     ft = ms()
       ? `${C && C.n > 1 ? `<button class="btn" data-a="end" ${i ? "" : "disabled"}>Fin de tour</button>` : ""}<button class="btn ghost" data-a="puzundo" ${p.undo.length ? "" : "disabled"}>Annuler</button><button class="btn ghost" data-a="puzreset">Recommencer</button><button class="btn ghost" data-a="puzhint">Indice</button><button class="btn ghost" data-a="puzsol">Solution</button>`
       : `<button class="btn" data-a="end" ${i && g ? "" : "disabled"}>Fin de tour</button>`,
@@ -62878,12 +62912,12 @@ function TC() {
     Ge = Math.max(0, Dl - (Date.now() - p.tstart) / 1000),
     dt = p.hot || e.current === t,
     ae = (N) =>
-      Qe && !p.hot && (h === "match" || h === "tournament")
-        ? `<b class="sc ${N === 0 ? "me" : "foe"}">${Qe.w[N]}</b>`
+      Qe && (h === "match" || h === "tournament" || (p.hot && Qe.bo === 3))
+        ? `<b class="sc ${N === 0 ? "me" : "foe"}">${Qe.w[p.hot ? duoN(N === 0 ? t : 1 - t) - 1 : N]}</b>`
         : "",
     Y = ye
       ? `<div class="gbar">
-    <div class="gp me"><b>${Ne(p.hot ? "Joueur " + (t + 1) : (Fe?.name ?? "Vous"))}</b>${p.hot ? "" : `<i>Elo ${Fe?.elo ?? 0}</i>`}</div>
+    <div class="gp me"><b>${Ne(p.hot ? "Joueur " + duoN(t) : (Fe?.name ?? "Vous"))}</b>${p.hot ? "" : `<i>Elo ${Fe?.elo ?? 0}</i>`}</div>
     <div class="gc"><span id="hud-turn">${Ne(b)}</span><div class="gl">${ae(0)}<span id="hud-total">⏱ ${Mx(Date.now() - p.t0)}</span>${ae(1)}</div></div>
     <div class="gp foe"><b>${Ne(nd())}</b>${p.hot || Me === void 0 ? "" : `<i>Elo ${Me}</i>`}</div>
     <button class="gear" data-a="pmenu" aria-label="Menu">☰</button>
@@ -63009,7 +63043,7 @@ function EC(e) {
     s = p.hot
       ? i
         ? "Match nul"
-        : `Joueur ${e.winner + 1} gagne !`
+        : `Joueur ${duoN(e.winner)} gagne !`
       : i
         ? "Match nul"
         : n
@@ -63034,7 +63068,9 @@ function EC(e) {
       break;
     case "duo":
       a =
-        '<button class="btn" data-a="duo">Rejouer</button><button class="btn ghost" data-a="menu">Menu</button>';
+        Qe && !Qe.over
+          ? `<p class="seriesline"><b>${Qe.w[0]} – ${Qe.w[1]}</b> (Joueur 1 – Joueur 2)</p><button class="btn" data-a="nextgame">Manche suivante (les camps s'inversent)</button><button class="btn ghost" data-a="menu">Abandonner la série</button>`
+          : `${Qe && Qe.bo === 3 ? `<p class="seriesline">Série : <b>${Qe.w[0]} – ${Qe.w[1]}</b> (Joueur 1 – Joueur 2)</p>` : ""}<button class="btn" data-a="duostart">${Qe && Qe.bo === 3 ? "Nouvelle série" : "Rejouer"}</button><button class="btn ghost" data-a="menu">Menu</button>`;
       break;
     default: {
       let o = Qe && t?.kind === "match" ? Qe : null;
@@ -63091,7 +63127,7 @@ function t0(e, t) {
   let a = e.t === "end" ? null : Ml(n),
     r = e.t === "end" ? [] : gr(n, e);
   if ((Dt(n, e), a)) wo = Al(a, n, e, r, p.me);
-  if (e.t === "end") p.last = t ? [] : p.last;
+  if (e.t === "end") p.last = t && !p.hot ? [] : p.last;
 }
 function CC() {
   let e = p.s;
@@ -63111,7 +63147,6 @@ function CC() {
         (p.sel = null),
         (p.skill = !1),
         (p.clicked = []),
-        (p.last = []),
         (p.pass = p.me));
     return oe();
   }
@@ -63253,7 +63288,13 @@ function Vl() {
         ? e.winner !== 2
         : Qe.bo === 1 || Qe.w[0] >= 2 || Qe.w[1] >= 2;
   }
-  if (t?.kind === "duo") xo("duo");
+  if (t?.kind === "duo") {
+    xo("duo");
+    if (Qe) {
+      if (e.winner !== 2) Qe.w[duoN(e.winner) - 1]++;
+      Qe.over = Qe.bo === 1 || Qe.w[0] >= 2 || Qe.w[1] >= 2;
+    }
+  }
   if (t && ed(t.kind)) {
     for (let s of Gl()) {
       let a = (n.mast[s] ??= { g: 0, w: 0 });
@@ -65120,7 +65161,14 @@ St.addEventListener("click", (e) => {
     case "rules":
       return ((p.menu = !1), (p.rules = !p.rules), oe());
     case "ready":
-      return ((p.pass = -1), oe());
+      return (
+        (p.pass = -1),
+        (p.tstart = Date.now()),
+        (Yp = ""),
+        (qp = -1),
+        (jp = ""),
+        oe()
+      );
     case "persona":
       return ((Sa = !1), (hr = i), ln("duel.persona", i), oe());
     case "level":
@@ -65145,6 +65193,7 @@ St.addEventListener("click", (e) => {
       return Bp();
     case "nextgame": {
       if (tt) return (Qe.game++, Sx());
+      if (p.hot && Qe) return (Qe.game++, duoGame());
       if (p.ctx?.kind === "tournament") return ix();
       if (!Qe) return Bp();
       return (Qe.game++, zl(Gp(), Qe.level, Hl(Qe)));
@@ -65543,23 +65592,20 @@ St.addEventListener("click", (e) => {
       let a = _x();
       return (Wu(a.idx), (p.ctx.key = a.key), oe());
     }
-    case "duo": {
-      let a = p.hand;
+    case "duo":
+      return ((p.screen = "duoset"), (p.s = null), (p.ctx = null), oe());
+    case "duostart":
       return (
-        (p = mr("R4", 0)),
-        (p.hand = a),
-        (p.hot = !0),
-        (p.ctx = {
-          kind: "duo",
-          foeName: "",
-          hb: { mana: 0, hp: 0 },
-          hh: { mana: 0, hp: 0 },
-          idx: 0,
+        (Qe = {
+          bo: gs,
+          w: [0, 0],
+          game: 1,
+          firstMe: 0,
+          level: p.level,
+          over: !1,
         }),
-        (p.screen = "king"),
-        oe()
+        duoGame()
       );
-    }
     case "tutolist":
       return ((p.screen = "tutolist"), (p.s = null), (p.ctx = null), oe());
     case "lesson":
@@ -65792,6 +65838,11 @@ window.setInterval(() => {
     Yp = "";
     return;
   }
+  if (p.pass >= 0) {
+    hd = Date.now();
+    Yp = "";
+    return;
+  }
   if ((Ax(), Math.max(0, Xp - (Date.now() - hd) / 1000) <= 0)) {
     if (!p.kingSel) p.kingSel = Nt[Math.floor(Math.random() * Nt.length)];
     (oe(),
@@ -65800,7 +65851,7 @@ window.setInterval(() => {
   }
 }, 250);
 window.setInterval(() => {
-  if (p.screen !== "draft" || Ws(p.d)) {
+  if (p.screen !== "draft" || Ws(p.d) || p.pass >= 0) {
     qp = -1;
     return;
   }
@@ -65824,6 +65875,10 @@ window.setInterval(() => {
   let n = p.s;
   if (!n || p.screen !== "play") return;
   if (zt.loadingUnits?.()) ((p.t0 += t), (p.tstart += t));
+  if (p.pass >= 0) {
+    p.tstart = Date.now();
+    return;
+  }
   let i = document.getElementById("hud-total");
   if (!i) return;
   i.textContent = "⏱ " + Mx(Date.now() - p.t0);

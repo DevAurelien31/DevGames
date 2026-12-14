@@ -4387,3 +4387,40 @@ body {
   width: 100% !important;
   height: 100% !important;
 }
+
+/* passage de l'appareil en duo : aux couleurs du joueur */
+.overlay.pass {
+  --pc: var(--j1, #3b82f6);
+  --pt: #fff;
+}
+.overlay.pass.r1 {
+  --pc: var(--j2, #fb923c);
+  --pt: #1a0d02;
+}
+.overlay.pass .card {
+  border: 3px solid var(--pc);
+  box-shadow: 0 0 32px var(--pc);
+  text-align: center;
+}
+.overlay.pass .card h2 {
+  color: var(--pc);
+}
+.overlay.pass .card .rl {
+  align-self: center;
+  font-size: 1.3rem;
+  padding: 4px 16px;
+}
+.overlay.pass .card .btn {
+  background: var(--pc);
+  color: var(--pt);
+}
+.play.placing .plsteps {
+  gap: 2px;
+  font-size: 0.66rem;
+}
+.play.placing .plsteps b {
+  padding: 0 4px;
+}
+.play.placing .gbar .gp b {
+  font-size: 0.8rem;
+}

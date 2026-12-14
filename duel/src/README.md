@@ -15,7 +15,7 @@ On modifie ces fichiers, jamais `../3d/index.html` à la main.
 
     npm install
     npm run build    # réécrit ../3d/index.html
-    npm test         # joue un début de partie, captures dans shots/
+    npm test         # placement J1 et J2, puis Duo (environ 20 min en rendu logiciel), captures dans shots/
 
 La version 2D a été retirée le 14/12/2026 (`duel/index.html` redirige vers `3d/`).
 `../data/bundle.json` reste nécessaire : la page 3D le charge.
