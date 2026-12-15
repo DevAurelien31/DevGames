@@ -38135,7 +38135,7 @@ function zh(e, t) {
       for (let we of pe) {
         let Je = Gt[we.qz > 0 ? 0 : 1],
           nt = we.qx * (we.qz > 0 ? ke - 0.045 : ke),
-          Pe = we.qz > 0 ? Ae + 0.32 : -Ae, // bas : pointe du cristal sur les repères de l'utilisateur
+          Pe = we.qz > 0 ? Ae + 0.46 : -Ae, // bas : pointe du cristal sur les repères de l'utilisateur
           ze = new Jt();
         (ze.position.set(nt, 0.42999999999999994, Pe),
           c.add(ze),
@@ -39142,7 +39142,7 @@ function SE(e, t, n, i = () => {}) {
               (Oe.emissiveIntensity = this.flashK * 1.6));
           }));
       this.pips.forEach((Oe, Xe) => {
-        let ct = Xe < this.p.hp,
+        let ct = Xe < this.p.hp && this.p.idx >= 0,
           at = k(Oe.scale.x / 0.42, ct ? 1 : 0.001, Math.min(1, A * 8));
         (Oe.scale.set(0.42 * at, 0.42 * at, 1),
           Oe.position.set(
@@ -39166,8 +39166,8 @@ function SE(e, t, n, i = () => {}) {
       atk: 0xf43f3f,
       skill: 0x9d5cff,
       pick: 0x00b8d9,
-      placeA: 0x3b82f6,
-      placeB: 0xfb923c,
+      placeA: 0x1d4ed8,
+      placeB: 0xea580c,
       last: 0xffb020,
       hover: 16777215,
     }, // couleurs saturées : visibles sur cases blanches ET sombres
@@ -39251,8 +39251,12 @@ function SE(e, t, n, i = () => {}) {
         Te = 128,
         Oe = "#07050a",
         Xe = P.createRadialGradient(W, Te, 70, W, Te, 124);
+      ((P.fillStyle = "rgba(7,5,10,.55)"),
+        P.beginPath(),
+        P.arc(W, Te, 114, 0, 7),
+        P.fill());
       (Xe.addColorStop(0, `rgba(${V},0)`),
-        Xe.addColorStop(0.8, `rgba(${V},.4)`),
+        Xe.addColorStop(0.8, `rgba(${V},.8)`),
         Xe.addColorStop(1, `rgba(${V},0)`),
         (P.fillStyle = Xe),
         P.beginPath(),
@@ -39291,11 +39295,11 @@ function SE(e, t, n, i = () => {}) {
           P.stroke());
       }
       (P.beginPath(),
-        P.arc(W, Te, 92, 0, 7),
-        (P.lineWidth = 16),
+        P.arc(W, Te, 108, 0, 7),
+        (P.lineWidth = 32),
         (P.strokeStyle = Oe),
         P.stroke(),
-        (P.lineWidth = 9),
+        (P.lineWidth = 20),
         (P.strokeStyle = F),
         P.stroke(),
         (P.fillStyle = "#5b5568"),
@@ -39313,7 +39317,7 @@ function SE(e, t, n, i = () => {}) {
         (P.strokeStyle = Oe),
         P.stroke(),
         P.beginPath(),
-        P.arc(W, Te, 14, 0, 7),
+        P.arc(W, Te, 20, 0, 7),
         (P.fillStyle = F),
         P.fill());
       let at = new Vi(X);
@@ -39378,7 +39382,7 @@ function SE(e, t, n, i = () => {}) {
       let V = R[Ae(A)];
       ((V.material = pe[F].clone()), (V.visible = !0), (N[Ae(A)] = F));
       let X = Ce[Ae(A)];
-      ((X.material = Le[F]), (X.visible = !1));
+      ((X.material = Le[F]), (X.visible = F === "placeA" || F === "placeB"));
     };
     if (be) {
       for (let A of be.last) E(A, "last");
@@ -39430,7 +39434,7 @@ function SE(e, t, n, i = () => {}) {
     for (let P of E.traps)
       if (!ue.has(Ae(P.idx))) {
         let W = new Ve(
-          new di(0.85 * It, 0.85 * It),
+          new di(1.02 * It, 1.02 * It),
           q(E.pieces[P.by]?.owner === be.me ? Gt[0] : Gt[1]),
         );
         W.rotation.x = -Math.PI / 2;
@@ -39967,6 +39971,19 @@ function SE(e, t, n, i = () => {}) {
       ((Xt = !0), console.error("init 3D", E), H());
     }),
     {
+      // pointe basse de chaque cristal, en pixels de la page (sert aux tests de cadrage)
+      towerTips() {
+        let r = e.getBoundingClientRect(),
+          v = new L();
+        return (window.__towers || []).map((t) => {
+          t.localToWorld(v.set(0, -0.048, 0));
+          v.project(o);
+          return [
+            r.left + (v.x * 0.5 + 0.5) * r.width,
+            r.top + (-v.y * 0.5 + 0.5) * r.height,
+          ];
+        });
+      },
       pickCell(E) {
         if (!et || !be) return -1;
         let A = br(E);
@@ -40066,6 +40083,9 @@ class $h {
   }
   pickCell(e) {
     return this.e.pickCell(e);
+  }
+  towerTips() {
+    return this.e.towerTips();
   }
   busy() {
     return this.e.busy();
@@ -62320,7 +62340,7 @@ function yC() {
       : "Choisissez votre Roi";
   ((St.innerHTML = `<div class="dhead pick"><div class="dph">Choix du Roi</div><div class="dturn mine"><span class="rl r${p.me}">J${p.me + 1}</span> ${t}</div><div class="dtm"><div class="dtb"><i id="dr-bar"></i></div><b id="dr-left"></b></div></div>
   <div class="pgrid4">${Nt.map((n) => `<button class="pc ${xt[n].categorie} ${e === n ? "on" : ""}" data-a="king" data-v="${n}">${nn(n, "own")}<span class="nm">${Ne(zn(n).replace(/^Le Roi /, ""))}</span></button>`).join("")}</div>
-  <div class="card finfo">${e ? bo(e) : '<p class="muted">Touchez un Roi pour lire sa fiche.</p>'}</div>
+  <p class="small muted fhint">Appui long sur un Roi pour lire sa fiche.</p>
   <div class="dbar"><button class="btn ghost" data-a="rndking" style="margin-bottom:6px;width:100%">\uD83C\uDFB2 Roi au hasard</button><button class="btn big" data-a="kingok" ${e ? "" : "disabled"}>Choisir ${e ? Ne(zn(e)) : "ce Roi"}</button></div>${md()}`),
     Ax());
 }
@@ -62414,7 +62434,7 @@ function SC() {
   ${v(1)}
   <div class="chips">${g}</div>
   <div class="pgrid4">${x}</div>
-  <div class="card finfo">${p.draftSel ? bo(p.draftSel) : '<p class="muted">Touchez une unité pour lire sa fiche.</p>'}</div>
+  <p class="small muted fhint">Appui long sur une unité pour lire sa fiche.</p>
   <div class="dbar">${i && !t ? `<button class="btn ghost" data-a="rnddraft" style="margin-bottom:6px;width:100%">\uD83C\uDFB2 ${n.kind === "ban" ? "Ban" : "Pick"} au hasard</button>` : ""}<button class="btn big ${n?.kind === "ban" ? "ban" : ""}${M ? "" : " off"}" data-a="draftok" ${M ? "" : `data-why="${t ? "La draft est terminée." : !i ? `Ce n'est pas votre tour : l'adversaire ${n.kind === "ban" ? "bannit" : "choisit"}.` : n.kind === "ban" ? "Touchez d'abord une unité à bannir." : "Touchez d'abord une unité à choisir."}"`}>${t ? "…" : n.kind === "ban" ? "Bannir" : "Choisir"}${p.draftSel ? " " + Ne(zn(p.draftSel)) : ""}</button></div>${md()}`),
     (Yu = -1),
     Ex());
@@ -62555,6 +62575,7 @@ function kC() {
     me = p.me,
     foe = pn(),
     mine = st.stage === "mine",
+    cur = mine ? me : foe,
     placed = p.slots.filter((u) => u !== null).length,
     myName = p.hot ? "Joueur " + duoN(me) : (Ze().profile?.name ?? "Vous"),
     foeElo = Xs[p.level],
@@ -62586,17 +62607,11 @@ function kC() {
       rStrip(s, o, side, me, s.token[o] ? '<span class="jt">jeton</span>' : "");
   St.innerHTML = `
   <div class="play placing">
-  <div class="gbar">
-    <div class="gp me"><b>${Ne(myName)}</b>${p.hot ? "" : `<i>Elo ${Ze().profile?.elo ?? 0}</i>`}</div>
-    <div class="gc"><span id="hud-turn">Placement</span><div class="plsteps">${step(0)}›${step(1)}›<b>Partie</b></div></div>
-    <div class="gp foe"><b>${Ne(nd())}</b>${p.hot || foeElo === void 0 ? "" : `<i>Elo ${foeElo}</i>`}</div>
-    <button class="gear" data-a="pmenu" aria-label="Menu">☰</button>
-    <div class="gcd ${mine ? "me" : "foe"}">${
-      mine
-        ? `<div class="plwho">À vous de placer</div><div class="gbr"><i id="dr-bar"></i><b id="dr-left"></b></div>`
-        : `<div class="plwho">${st.gate ? "Placement terminé" : "Au tour de J" + (foe + 1)}</div><div class="gbr"><i style="width:100%"></i><b>…</b></div>`
-    }</div>
-  </div>
+  <div class="dhead pick plhead"><div class="dph">${st.gate ? "Placement terminé" : "Phase de placement"}</div><div class="dturn ${mine ? "mine" : ""}">${st.gate ? "" : `<span class="rl r${cur}">J${cur + 1}</span> `}${st.gate ? "Les deux camps sont prêts" : mine ? (p.hot ? "Joueur " + duoN(me) + " place ses unités" : "À vous de placer") : "L'adversaire place ses unités…"}</div><div class="plsteps">${step(0)}›${step(1)}›<b>Partie</b></div>${
+    mine
+      ? '<div class="dtm"><div class="dtb"><i id="dr-bar"></i></div><b id="dr-left"></b></div>'
+      : '<div class="dtm"><div class="dtb"><i style="width:100%"></i></div><b>…</b></div>'
+  }<button class="gear" data-a="pmenu" aria-label="Menu">☰</button></div>
   ${roster(foe)}
   <div class="boardwrap" id="bvhost">${strip(foe, "foe")}${strip(me, "me")}${ready ? "" : '<div class="plload"><i class="plspin"></i><b>Chargement du plateau…</b></div>'}</div>
   ${roster(me)}
@@ -65182,11 +65197,24 @@ var $p = 0,
   dd = !1,
   h3 =
     "[data-k],[data-a=king],[data-a=unit],[data-a=tk],[data-a=tu],[data-a=off]";
+// camp d'une unité : la pièce touchée si on la connaît, sinon l'équipe qui la possède
+function ownSide(e, t) {
+  if (t && typeof t.owner === "number") return t.owner;
+  try {
+    for (let o of [0, 1])
+      if (p.kings?.[o] === e || p.d?.picks?.[o]?.includes(e)) return o;
+  } catch {}
+  return -1;
+}
+function ownBadge(e, t) {
+  let o = ownSide(e, t);
+  return o < 0 ? "" : `<span class="rl r${o} ownb">J${o + 1}</span> `;
+}
 function xd(e, t) {
   let n = xt[e];
   if (!n) return;
   ud.innerHTML = `<div class="overlay" data-pop="1"><div class="card ucardbig">
-    <div class="row">${nn(e, "own")}<div><h2>${Ne(n.nom)}</h2><span class="tag">${n.categorie}</span></div></div>
+    <div class="row">${nn(e, "own")}<div><h2>${Ne(n.nom)}</h2>${ownBadge(e, t)}<span class="tag kc ${n.categorie}">${n.categorie}</span></div></div>
     <div class="facts"><div><span>Coût</span><b>${n.passif ? "Passif" : n.cout}</b></div><div><span>Portée</span><b>${Ne(n.portee)}</b></div><div><span>Cible</span><b>${Ne(n.cible)}</b></div>${n.once ? "<div><span>Usage</span><b>Unique</b></div>" : ""}${n.cooldown ? "<div><span>Recharge</span><b>Oui</b></div>" : ""}</div>
     <p>${Ne(n.effet)}</p>${t && p.s ? ub(t, p.s) : ""}<span class="muted small">Touchez pour fermer</span></div></div>`;
 }

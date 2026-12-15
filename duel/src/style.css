@@ -4442,3 +4442,13 @@ body {
 .plgate .plvs div{display:flex;flex-direction:column;align-items:center;gap:6px}
 .plgate .plvs em{font-style:normal;color:#94a3b8;font-weight:700}
 .plgate .rl{font-size:15px;padding:4px 12px}
+
+/* placement : bandeau comme la phase de sélection */
+.dhead.plhead { position: relative; padding-bottom: 8px; margin: 0 0 6px; }
+.dhead.plhead .dturn { font-size: 1.02rem; }
+.dhead.plhead .plsteps { margin: 5px 0 2px; }
+.dhead.plhead .gear { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 10px; border: 1px solid #ffffff55; background: #00000030; color: #fff; font-size: 1.05rem; padding: 0; line-height: 1; }
+/* fiches : classe colorée et badge du camp */
+.ucardbig .tag.kc, .tag.kc { font-weight: 700; }
+.ownb { display: inline-block; margin: 2px 6px 4px 0; font-size: 0.8rem; padding: 2px 10px; vertical-align: middle; }
+.fhint { text-align: center; margin: 6px 0 2px; }

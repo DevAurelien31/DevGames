@@ -25,7 +25,7 @@ const server = http.createServer((req, res) => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   try {
     const p = await browser.newPage({ viewport: { width: +process.env.W || 360, height: +process.env.H || 780 } });
-    p.setDefaultTimeout(30000);
+    p.setDefaultTimeout(90000);
     const errors = [];
     p.on('pageerror', (e) => errors.push(e.message));
     // le rendu logiciel est lent : les minuteurs du jeu tournent 10 fois moins vite pendant le test
@@ -114,6 +114,7 @@ const server = http.createServer((req, res) => {
       await ready();
       await shot('J' + (side + 1) + '_partie');
       check(true, 'la partie démarre');
+      if (process.env.TIPS) console.log('  TIPS', JSON.stringify(await p.evaluate(() => { const w = document.querySelector('#bvhost').getBoundingClientRect(); return { wrap: [w.left, w.top, w.width, w.height], tips: window.__duel.bv.towerTips() }; })));
       if (process.env.CELLS) {
         const ids = await p.evaluate(() => { const g = window.__duel.g; return g.s.pieces.filter((x) => x.owner === g.me).map((x) => x.id + ':' + x.kind); });
         console.log('  pièces', ids.join(' '));
