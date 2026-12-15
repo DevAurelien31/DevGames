@@ -54,7 +54,7 @@ const server = http.createServer((req, res) => {
       await p.waitForTimeout(500);
     };
     const center = async (sel) => { const r = await p.locator(sel).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
-    const ready = async () => { await p.waitForSelector('#bvhost canvas', { timeout: 60000 }); await p.waitForFunction(() => !window.__duel.bv.busy() && !window.__duel.bv.loadingUnits?.(), null, { timeout: 120000 }); await p.waitForTimeout(2500); };
+    const ready = async () => { await p.waitForSelector('#bvhost canvas', { timeout: 60000 }); await p.waitForFunction(() => !window.__duel.bv.busy() && !window.__duel.bv.loadingUnits?.() && window.__duel.g.pl?.ok !== false, null, { timeout: 180000 }); await p.waitForTimeout(2500); };
     const draft = async () => {
       await p.click('[data-a=rndking]');
       for (let i = 0; i < 80 && !(await p.locator('.play.placing').count()); i++) {
@@ -106,10 +106,28 @@ const server = http.createServer((req, res) => {
         await shot('J1_deja_valide');
         await p.evaluate(() => document.querySelector('[data-a=plok]')?.click());
       }
+      await p.waitForSelector('.plgate [data-a=gateok]', { timeout: 90000 });
+      check(!(await p.evaluate(() => window.__duel.g.pl.go)), 'écran « Placement terminé » entre le placement et la partie');
+      await shot('J' + (side + 1) + '_transition');
+      await p.evaluate(() => document.querySelector('[data-a=gateok]').click());
       await p.waitForFunction(() => window.__duel.g.screen === 'play', null, { timeout: 90000 });
       await ready();
       await shot('J' + (side + 1) + '_partie');
       check(true, 'la partie démarre');
+      if (process.env.CELLS) {
+        const ids = await p.evaluate(() => { const g = window.__duel.g; return g.s.pieces.filter((x) => x.owner === g.me).map((x) => x.id + ':' + x.kind); });
+        console.log('  pièces', ids.join(' '));
+        for (const pick of (process.env.CELLS || '').split(',')) {
+          const kind = pick.split('+')[0], mode = pick.split('+')[1];
+          const pid = await p.evaluate((kind) => { const g = window.__duel.g; return (g.s.pieces.find((x) => x.owner === g.me && x.kind === kind) || g.s.pieces.find((x) => x.owner === g.me && x.id % 5 === 1)).id; }, kind);
+          await p.evaluate((pid) => document.querySelector('[data-a=rost][data-v="' + pid + '"]').click(), pid);
+          await p.waitForTimeout(1200);
+          await p.evaluate(() => document.querySelector('.overlay')?.click());
+          await p.waitForTimeout(800);
+          if (mode) { await p.evaluate((m) => document.querySelector('[data-a=' + m + ']')?.click(), mode); await p.waitForTimeout(1500); }
+          await shot('cases_' + kind + (mode ? '_' + mode : ''));
+        }
+      }
     }
     if (errors.length) throw new Error('erreurs JavaScript : ' + errors.slice(0, 5).join(' | '));
     console.log('OK : aucun échec, aucune erreur JavaScript');

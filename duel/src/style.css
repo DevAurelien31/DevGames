@@ -4424,3 +4424,21 @@ body {
 .play.placing .gbar .gp b {
   font-size: 0.8rem;
 }
+
+/* classe d'unité colorée dans la fiche */
+.kc { font-weight: 800; }
+.kc.Roi { color: var(--k-Roi); }
+.kc.Tank { color: var(--k-Tank); }
+.kc.Mage { color: var(--k-Mage); }
+.kc.Support { color: var(--k-Support); }
+.kc.Assassin { color: var(--k-Assassin); }
+
+/* placement : chargement du plateau et écran de transition */
+.play.placing .boardwrap{position:relative}
+.plload{position:absolute;inset:0;z-index:40;background:#0b0f1a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;border-radius:inherit;color:#cbd5e1}
+.plspin{width:34px;height:34px;border-radius:50%;border:4px solid #334155;border-top-color:#f5c542;animation:plspin 1s linear infinite}
+@keyframes plspin{to{transform:rotate(360deg)}}
+.plgate .plvs{display:flex;align-items:center;justify-content:center;gap:14px;margin:12px 0}
+.plgate .plvs div{display:flex;flex-direction:column;align-items:center;gap:6px}
+.plgate .plvs em{font-style:normal;color:#94a3b8;font-weight:700}
+.plgate .rl{font-size:15px;padding:4px 12px}

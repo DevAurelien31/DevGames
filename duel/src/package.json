@@ -1,6 +1,6 @@
 {
   "name": "cartesiam-chess-3d",
   "private": true,
-  "scripts": { "build": "node build.mjs", "test": "node test.cjs && node duo.cjs" },
+  "scripts": { "build": "node build.mjs", "test": "node test.cjs && node duo.cjs && node duo2.cjs" },
   "devDependencies": { "esbuild": "0.28.2", "prettier": "3.8.1" }
 }

@@ -34658,15 +34658,19 @@ var Ch = null;
 var Ch2;
 function yu2() {
   if (Ch2) return Ch2;
-  let [e, t] = er(256);
-  ((t.fillStyle = "rgba(255,255,255,.58)"),
+  let [e, t] = er(256),
+    g = t.createRadialGradient(128, 128, 20, 128, 128, 130);
+  (g.addColorStop(0, "rgba(255,255,255,.16)"),
+    g.addColorStop(0.7, "rgba(255,255,255,.34)"),
+    g.addColorStop(1, "rgba(255,255,255,.55)"),
+    (t.fillStyle = g),
     t.beginPath(),
-    t.roundRect(14, 14, 228, 228, 26),
+    t.roundRect(16, 16, 224, 224, 34),
     t.fill());
-  ((t.lineWidth = 18),
-    (t.strokeStyle = "rgba(255,255,255,1)"),
+  ((t.lineWidth = 9),
+    (t.strokeStyle = "rgba(255,255,255,.95)"),
     t.beginPath(),
-    t.roundRect(24, 24, 208, 208, 22),
+    t.roundRect(21, 21, 214, 214, 30),
     t.stroke());
   return (Ch2 = tr(e, !0));
 }
@@ -38131,7 +38135,7 @@ function zh(e, t) {
       for (let we of pe) {
         let Je = Gt[we.qz > 0 ? 0 : 1],
           nt = we.qx * (we.qz > 0 ? ke - 0.045 : ke),
-          Pe = we.qz > 0 ? Ae + 0.1 : -Ae, // bas : pointe du cristal sur les repères de l'utilisateur
+          Pe = we.qz > 0 ? Ae + 0.32 : -Ae, // bas : pointe du cristal sur les repères de l'utilisateur
           ze = new Jt();
         (ze.position.set(nt, 0.42999999999999994, Pe),
           c.add(ze),
@@ -39162,6 +39166,8 @@ function SE(e, t, n, i = () => {}) {
       atk: 0xf43f3f,
       skill: 0x9d5cff,
       pick: 0x00b8d9,
+      placeA: 0x3b82f6,
+      placeB: 0xfb923c,
       last: 0xffb020,
       hover: 16777215,
     }, // couleurs saturées : visibles sur cases blanches ET sombres
@@ -39372,12 +39378,13 @@ function SE(e, t, n, i = () => {}) {
       let V = R[Ae(A)];
       ((V.material = pe[F].clone()), (V.visible = !0), (N[Ae(A)] = F));
       let X = Ce[Ae(A)];
-      ((X.material = Le[F]), (X.visible = F !== "hover"));
+      ((X.material = Le[F]), (X.visible = !1));
     };
     if (be) {
       for (let A of be.last) E(A, "last");
       for (let A of be.pick) E(A, "pick");
-      for (let A of be.mv) E(A, "move");
+      for (let A of be.mv)
+        E(A, be.place ? (be.me === 0 ? "placeA" : "placeB") : "move");
       for (let A of be.atk) E(A, "atk");
       for (let A of be.skc) E(A, "skill");
     }
@@ -61286,7 +61293,7 @@ function nn(e, t, n = "") {
 }
 function bo(e) {
   let t = xt[e];
-  return `<div class="info"><b>${Ne(t.nom)}</b><div class="itag"><span class="tag">${t.categorie} · ${t.passif ? "passif" : "coût " + t.cout}${t.once ? " · 1 usage" : ""}${t.cooldown ? " · recharge" : ""} · portée ${Ne(t.portee)}</span></div><p class="small">${Ne(t.effet)}</p></div>`;
+  return `<div class="info"><b>${Ne(t.nom)}</b><div class="itag"><span class="tag"><span class="kc ${t.categorie}">${t.categorie}</span> · ${t.passif ? "passif" : "coût " + t.cout}${t.once ? " · 1 usage" : ""}${t.cooldown ? " · recharge" : ""} · portée ${Ne(t.portee)}</span></div><p class="small">${Ne(t.effet)}</p></div>`;
 }
 var Ob = `<div class="rules">
 <p><b>But :</b> faire tomber à 0 PV le Roi adverse (2 PV). Chaque camp a un Roi et 4 unités sur sa ligne de départ.</p>
@@ -62421,11 +62428,42 @@ var plTeam = (owner) => [p.kings[owner], ...p.d.picks[owner]];
 function plStart() {
   // vs IA ou en ligne : J1 place d'abord. En duo, chacun place à son tour sur le même appareil.
   let stage = p.hot || p.me === 0 ? "mine" : "foe";
-  p.pl = { stage, shown: p.hot && p.me === 1 ? 5 : 0, msg: "", hover: -1 };
+  p.pl = {
+    stage,
+    shown: p.hot && p.me === 1 ? 5 : 0,
+    msg: "",
+    hover: -1,
+    ok: !1,
+    since: Date.now(),
+    calm: 0,
+    go: !1,
+    gate: !1,
+  };
+  zt.resetUnits?.();
   p.trayPick = null;
   Nl = null;
   if (stage === "foe" && !tt) plReveal();
 }
+
+// Le placement (et son chrono) ne démarre que quand le plateau 3D est entièrement chargé.
+function plGate() {
+  let st = p.pl;
+  if (!st) return !1;
+  if (st.ok) return !0;
+  let now = Date.now(),
+    bad = zt.loadingUnits?.() || zt.busy?.();
+  if (bad && now - st.since < 15000) {
+    st.calm = 0;
+    return !1;
+  }
+  if (!st.calm) st.calm = now;
+  if (now - st.calm < 700) return !1;
+  ((st.ok = !0), (Kp = Date.now()));
+  return !0;
+}
+window.setInterval(() => {
+  if (p.screen === "place" && p.pl && !p.pl.ok && plGate()) oe();
+}, 250);
 
 // Dévoile les unités adverses une à une, puis passe à la suite.
 function plReveal() {
@@ -62439,7 +62477,7 @@ function plReveal() {
         st.stage !== "foe"
       )
         return;
-      if (zt.loadingUnits?.()) return void bi(step, 300);
+      if (!st.ok) return void bi(step, 300);
       if (st.shown < 5) {
         st.shown++;
         oe();
@@ -62512,6 +62550,7 @@ function plView(s) {
 function kC() {
   if (!p.pl) plStart();
   let st = p.pl,
+    ready = plGate(),
     s = plState(),
     me = p.me,
     foe = pn(),
@@ -62533,7 +62572,7 @@ function kC() {
       ? `<p class="small muted">Unité adverse</p>${bo(Nl)}`
       : p.trayPick !== null
         ? bo(plTeam(me)[p.trayPick])
-        : `<p class="muted">${mine ? "Faites glisser vos unités sur les cases vertes (ou touchez une unité puis une case)." : "L'adversaire place ses unités…"}</p>`,
+        : `<p class="muted">${mine ? "Faites glisser vos unités sur les cases colorées de votre rangée (ou touchez une unité puis une case)." : "L'adversaire place ses unités…"}</p>`,
     roster = (o) =>
       rRoster(s, o, o === me ? "me" : "foe", me, (pc) => {
         let l = pc.id % 5,
@@ -62555,11 +62594,11 @@ function kC() {
     <div class="gcd ${mine ? "me" : "foe"}">${
       mine
         ? `<div class="plwho">À vous de placer</div><div class="gbr"><i id="dr-bar"></i><b id="dr-left"></b></div>`
-        : `<div class="plwho">Au tour de J${foe + 1}</div><div class="gbr"><i style="width:100%"></i><b>…</b></div>`
+        : `<div class="plwho">${st.gate ? "Placement terminé" : "Au tour de J" + (foe + 1)}</div><div class="gbr"><i style="width:100%"></i><b>…</b></div>`
     }</div>
   </div>
   ${roster(foe)}
-  <div class="boardwrap" id="bvhost">${strip(foe, "foe")}${strip(me, "me")}</div>
+  <div class="boardwrap" id="bvhost">${strip(foe, "foe")}${strip(me, "me")}${ready ? "" : '<div class="plload"><i class="plspin"></i><b>Chargement du plateau…</b></div>'}</div>
   ${roster(me)}
   <div class="card infoc">${card}</div>
   <div class="row wrap">
@@ -62568,6 +62607,20 @@ function kC() {
     <button class="btn${mine && placed === 5 ? "" : " off"}" data-a="placeok">${mine ? "Valider" : "En attente…"}</button>
   </div>
   </div>
+  ${
+    st.gate
+      ? `<div class="overlay plgate"><div class="card"><h2>Placement terminé</h2><div class="plvs">${[
+          0, 1,
+        ]
+          .map(
+            (o) =>
+              `<div><span class="rl r${o}">J${o + 1}</span><b>${Ne(p.hot ? "Joueur " + duoN(o) : o === me ? myName : nd())}</b></div>`,
+          )
+          .join(
+            "<em>VS</em>",
+          )}</div><p class="muted">Les unités sont en place. La partie va commencer.</p><button class="btn" data-a="gateok">Lancer la partie</button></div></div>`
+      : ""
+  }
   ${st.msg ? `<div class="overlay"><div class="card"><h2>Patience</h2><p>${Ne(st.msg)}</p><button class="btn" data-a="plok">OK</button></div></div>` : ""}
   ${p.menu ? wC() : ""}${p.quit ? MC() : ""}${fx()}${md()}`;
   zt.onCell = plCell;
@@ -62580,7 +62633,7 @@ function kC() {
     zt.setSkin(Ze().skin ?? "classic");
   zt.set(plView(s));
   zt.attach(document.getElementById("bvhost"));
-  if (mine) Cx();
+  if (mine && ready) Cx();
 }
 
 // Fenêtre quand on essaie de placer hors de son tour.
@@ -62974,7 +63027,7 @@ function TC() {
     mv: o,
     atk: l,
     skc: c,
-    last: p.last,
+    last: [],
     pick: p.tgt !== null ? [p.tgt] : p.clicked,
     token: i && m,
   }),
@@ -63014,7 +63067,7 @@ function gx(e, t) {
     )
     .join("");
   return `<div class="recapbox">${`<div class="facts" style="grid-template-columns:repeat(4,1fr)"><div><span>Résultat</span><b>${e.result === "win" ? "Victoire" : e.result === "loss" ? "Défaite" : "Nul"}</b></div><div><span>Durée</span><b>${AC(e.durationSec)}</b></div><div><span>Tours</span><b>${e.turns.player}</b></div><div><span>Note moy.</span><b class="${Pp(e.summary.avgNote)}">${Lp(e.summary.avgNote)}</b></div></div>`}<table class="recap"><thead><tr><th>Unité</th><th>Act.</th><th>Comp.</th>${t ? "" : "<th>Comp./tour</th>"}<th>Note comp.</th><th>Note unité</th></tr></thead><tbody>${n}</tbody></table>
-  <p class="tag">Notes : avantage moyen d'une action sur la moyenne des actions possibles au même moment (0 = action moyenne ; positif = meilleure que la moyenne).</p>${t ? "" : `<p class="small muted">Adversaire : IA ${Ne(e.ai.level)}${e.ai.handicap.mana || e.ai.handicap.hp ? " (handicap)" : ""} · vous étiez ${e.side}</p>`}</div>`;
+  <p class="tag">Notes : avantage moyen d'une action sur la moyenne des actions possibles au même moment (0 = action moyenne ; positif = meilleure que la moyenne).</p>${t ? "" : `<p class="small muted">Adversaire : ${p.hot ? "" : "IA "}${Ne(e.ai.level)}${e.ai.handicap.mana || e.ai.handicap.hp ? " (handicap)" : ""} · vous étiez ${e.side}</p>`}</div>`;
 }
 var Up = () =>
   p.newAch.length
@@ -63050,9 +63103,8 @@ function EC(e) {
           ? "Victoire !"
           : "Défaite",
     a = "",
-    r = p.hot
-      ? ""
-      : '<button class="btn ghost" data-a="analyse">Analyse de la partie</button><button class="btn ghost" data-a="recap">Tableau récapitulatif</button>';
+    r =
+      '<button class="btn ghost" data-a="analyse">Analyse de la partie</button><button class="btn ghost" data-a="recap">Tableau récapitulatif</button>';
   switch (t?.kind) {
     case "dungeon":
       a = `<button class="btn" data-a="dun">Continuer</button>${r}`;
@@ -63069,8 +63121,8 @@ function EC(e) {
     case "duo":
       a =
         Qe && !Qe.over
-          ? `<p class="seriesline"><b>${Qe.w[0]} – ${Qe.w[1]}</b> (Joueur 1 – Joueur 2)</p><button class="btn" data-a="nextgame">Manche suivante (les camps s'inversent)</button><button class="btn ghost" data-a="menu">Abandonner la série</button>`
-          : `${Qe && Qe.bo === 3 ? `<p class="seriesline">Série : <b>${Qe.w[0]} – ${Qe.w[1]}</b> (Joueur 1 – Joueur 2)</p>` : ""}<button class="btn" data-a="duostart">${Qe && Qe.bo === 3 ? "Nouvelle série" : "Rejouer"}</button><button class="btn ghost" data-a="menu">Menu</button>`;
+          ? `<p class="seriesline"><b>${Qe.w[0]} – ${Qe.w[1]}</b> (Joueur 1 – Joueur 2)</p><button class="btn" data-a="nextgame">Manche suivante (les camps s'inversent)</button>${r}<button class="btn ghost" data-a="menu">Abandonner la série</button>`
+          : `${Qe && Qe.bo === 3 ? `<p class="seriesline">Série : <b>${Qe.w[0]} – ${Qe.w[1]}</b> (Joueur 1 – Joueur 2)</p>` : ""}<button class="btn" data-a="duostart">${Qe && Qe.bo === 3 ? "Nouvelle série" : "Rejouer"}</button>${r}<button class="btn ghost" data-a="menu">Menu</button>`;
       break;
     default: {
       let o = Qe && t?.kind === "match" ? Qe : null;
@@ -63118,8 +63170,9 @@ function t0(e, t) {
     let o = n.pieces[e.piece].kind;
     p.aiCasts[o] = (p.aiCasts[o] ?? 0) + 1;
   }
-  if (t && !p.hot && !!p.ctx && ed(p.ctx.kind)) {
-    if (!p.turnOpen) (p.hist.push({ s: Ut(n), acts: [] }), (p.turnOpen = !0));
+  if (t && !!p.ctx && (p.hot ? p.ctx.kind === "duo" : ed(p.ctx.kind))) {
+    if (!p.turnOpen)
+      (p.hist.push({ s: Ut(n), acts: [], w: n.current }), (p.turnOpen = !0));
     if ((p.hist[p.hist.length - 1].acts.push(e), e.t === "end"))
       p.turnOpen = !1;
     if (e.t !== "end" && e.t !== "token") JC(n, e);
@@ -63191,6 +63244,10 @@ function Zb(e, t, n) {
     e.pieces[e.kingId[t]].hp += n.hp;
 }
 function vx() {
+  if (p.screen === "place" && p.pl && !p.pl.go) {
+    ((p.pl.gate = !0), (p.pl.stage = "done"), (p.trayPick = null));
+    return oe();
+  }
   let e = p.ctx,
     t;
   if (tt) {
@@ -63294,6 +63351,27 @@ function Vl() {
       if (e.winner !== 2) Qe.w[duoN(e.winner) - 1]++;
       Qe.over = Qe.bo === 1 || Qe.w[0] >= 2 || Qe.w[1] >= 2;
     }
+    // un rapport par camp, pour l'analyse et le tableau récapitulatif
+    let all = p.actLog,
+      keep = p.me;
+    p.reports = [0, 1].map((w) => {
+      p.me = w;
+      p.actLog = all.filter((x) => x.w === w);
+      return mkRep(
+        e,
+        t,
+        e.winner === w,
+        e.winner === 2,
+        null,
+        0,
+        null,
+        null,
+        null,
+      );
+    });
+    ((p.me = keep),
+      (p.actLog = all),
+      (p.report = p.reports[keep] ?? p.reports[0]));
   }
   if (t && ed(t.kind)) {
     for (let s of Gl()) {
@@ -63400,6 +63478,10 @@ function RC(e, t, n) {
       b = ((v.rec ??= {})[i0()] ??= { w: 0, l: 0, d: 0 });
     (b[s ? "d" : n ? "w" : "l"]++, bd(v));
   }
+  let h = mkRep(e, t, n, s, i, a, r, o, l);
+  ((p.report = h), $b(h), wn());
+}
+function mkRep(e, t, n, s, i, a, r, o, l) {
   let c = e.turnNo[p.me],
     u = Gl(),
     d = zb(u, p.actLog, c),
@@ -63427,13 +63509,20 @@ function RC(e, t, n) {
             : t.kind === "match" && !t.ranked
               ? ":friendly"
               : ""),
-      ai: {
-        bot: p.level,
-        level: To(p.level),
-        rating: a,
-        handicap: { mana: t.hb.mana, hp: t.hb.hp },
-      },
-      side: p.me === 0 ? "J1" : "J2",
+      ai: p.hot
+        ? {
+            bot: 0,
+            level: "Joueur " + duoN(1 - p.me),
+            rating: 0,
+            handicap: { mana: 0, hp: 0 },
+          }
+        : {
+            bot: p.level,
+            level: To(p.level),
+            rating: a,
+            handicap: { mana: t.hb.mana, hp: t.hb.hp },
+          },
+      side: p.hot ? "J" + duoN(p.me) : p.me === 0 ? "J1" : "J2",
       result: s ? "draw" : n ? "win" : "loss",
       reason: e.reason,
       abandoned: p.abandoned,
@@ -63454,7 +63543,7 @@ function RC(e, t, n) {
           : null,
       },
     };
-  ((p.report = h), $b(h), wn());
+  return h;
 }
 var Fp = [
     [1, "Débutant"],
@@ -63798,7 +63887,7 @@ function GC() {
   ${n.length ? n.map((i) => `<div class="card row">${nn(i, "own")}<div class="grow"><b>${Ne(zn(i))}</b><div class="small muted">${e.mast[i].w} victoire${e.mast[i].w > 1 ? "s" : ""} / ${e.mast[i].g} parties</div></div><span style="font-size:1.4rem">${t[Kb(e.mast[i].w)]}</span></div>`).join("") : '<p class="muted">Jouez des parties pour progresser.</p>'}`;
 }
 function $C() {
-  let e = p.hist.filter((a) => !a.s.over),
+  let e = p.hist.filter((a) => !a.s.over && (!p.hot || a.w === p.me)),
     t = p.me,
     n = { plies: 1, keep: [8], step: [8], maxSteps: 8, noise: 0 };
   ((p.review = { items: [], i: 0, total: e.length }),
@@ -64194,10 +64283,22 @@ function YC() {
       n.length > 1
         ? `<div class="row between"><button class="btn ghost" data-a="rvmove" data-v="-1">◀</button><b>Moment ${vs + 1} / ${n.length}</b><button class="btn ghost" data-a="rvmove" data-v="1">▶</button></div>`
         : "",
-    l = `<div class="seg" style="grid-template-columns:1fr 1fr"><button class="opt ${p.rtab === "analyse" ? "on" : ""}" data-a="analyse"><b>Analyse de la partie</b></button><button class="opt ${p.rtab === "tableau" ? "on" : ""}" data-a="recap"><b>Tableau récapitulatif</b></button></div>`;
+    l = `<div class="seg" style="grid-template-columns:1fr 1fr"><button class="opt ${p.rtab === "analyse" ? "on" : ""}" data-a="analyse"><b>Analyse de la partie</b></button><button class="opt ${p.rtab === "tableau" ? "on" : ""}" data-a="recap"><b>Tableau récapitulatif</b></button></div>${
+      p.hot && p.reports
+        ? `<div class="seg" style="grid-template-columns:1fr 1fr;margin-top:6px">${[
+            0, 1,
+          ]
+            .sort((x, y) => duoN(x) - duoN(y))
+            .map(
+              (w) =>
+                `<button class="opt ${p.me === w ? "on" : ""}" data-a="rvwho" data-v="${w}" style="${p.me === w ? "border-color:" + (duoN(w) === 1 ? "#3b82f6" : "#fb923c") : ""}"><b>Joueur ${duoN(w)}</b></button>`,
+            )
+            .join("")}</div>`
+        : ""
+    }`;
   if (p.rtab === "tableau" || !p.review) {
     let c = p.report;
-    St.innerHTML = `<div class="row between"><h2>Fin de partie</h2><button class="btn ghost" data-a="menu">Menu</button></div>${l}${c ? mx() + gx(c, !1) + '<button class="btn ghost" data-a="exportone">Exporter ce rapport (JSON)</button>' : '<p class="muted">Aucun rapport disponible.</p>'}${p.msg ? `<p class="muted small">${Ne(p.msg)}</p>` : ""}`;
+    St.innerHTML = `<div class="row between"><h2>Fin de partie</h2><button class="btn ghost" data-a="menu">Menu</button></div>${l}${c ? mx() + gx(c, !1) + (p.hot ? "" : '<button class="btn ghost" data-a="exportone">Exporter ce rapport (JSON)</button>') : '<p class="muted">Aucun rapport disponible.</p>'}${p.msg ? `<p class="muted small">${Ne(p.msg)}</p>` : ""}`;
     return;
   }
   if (
@@ -64267,7 +64368,7 @@ function JC(e, t) {
     r = Ut(e);
   Dt(r, t);
   let o = nx(kn(r, n) - i),
-    l = vd(),
+    l = p.hot ? { acts: {}, c: {} } : vd(),
     c = `${e.pieces[t.piece].kind}|${t.t}`,
     u = (l.acts[c] ??= { n: 0, d: 0, adv: 0 });
   (u.n++, (u.d += o), (u.adv += o - a));
@@ -64279,8 +64380,9 @@ function JC(e, t) {
   (d.n++,
     (d.d += o),
     (d.adv += o - a),
-    bd(l),
+    p.hot || bd(l),
     p.actLog.push({
+      w: n,
       u: e.pieces[t.piece].kind,
       t: t.t,
       adv: Math.round(o - a),
@@ -65291,6 +65393,10 @@ St.addEventListener("click", (e) => {
         oe()
       );
     }
+    case "gateok":
+      if (!p.pl) return;
+      ((p.pl.go = !0), (p.pl.gate = !1));
+      return vx();
     case "placeok":
       if (p.pl.stage !== "mine") return plRefuse();
       if (So().filter((a) => a !== void 0).length < 5)
@@ -65634,6 +65740,12 @@ St.addEventListener("click", (e) => {
     case "analyse":
       if (p.review) return ((p.rtab = "analyse"), (p.screen = "review"), oe());
       return $C();
+    case "rvwho": {
+      let w = Number(i);
+      if (p.me === w) return;
+      ((p.me = w), (p.report = p.reports[w]), (p.review = null));
+      return p.rtab === "analyse" ? $C() : oe();
+    }
     case "recap":
       return ((p.rtab = "tableau"), (p.screen = "review"), (p.msg = ""), oe());
     case "exportone": {
@@ -65814,7 +65926,10 @@ window.setInterval(() => {
     jp = "";
     return;
   }
-  if (zt.loadingUnits?.()) Kp = Date.now();
+  if (!p.pl.ok) {
+    Kp = Date.now();
+    return;
+  }
   if (p.pass >= 0 && p.hot) return;
   if (Cx() <= 0) {
     let e = Gl(),

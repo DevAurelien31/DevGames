@@ -31,10 +31,12 @@ const server = http.createServer((req, res) => {
     const shot = (n) => p.screenshot({ path: path.join(shots, n + '.png'), timeout: 120000 });
     const check = (ok, what) => { if (!ok) throw new Error('attendu : ' + what); console.log('  ok', what); };
     const text = (sel) => p.evaluate((s) => document.querySelector(s)?.textContent || '', sel);
-    const ready3d = async () => { await p.waitForFunction(() => !window.__duel.bv.busy() && !window.__duel.bv.loadingUnits?.(), null, { timeout: 120000 }); await p.waitForTimeout(2500); };
+    const ready3d = async () => { await p.waitForFunction(() => !window.__duel.bv.busy() && !window.__duel.bv.loadingUnits?.() && window.__duel.g.pl?.ok !== false, null, { timeout: 180000 }); await p.waitForTimeout(2500); };
     await p.fill('#pseudo', 'Test');
-    await click('[data-a=welcomeok]');
-    await p.click('.mcard[data-a=match]');
+    await p.waitForTimeout(1500);
+    await p.click('[data-a=welcomeok]');
+    await p.waitForSelector('.mcard[data-a=match]', { timeout: 120000 }).catch(async () => { await shot('debug_home'); throw new Error('accueil absent : ' + (await p.evaluate(() => document.body.innerText.slice(0, 200)))); });
+    await click('.mcard[data-a=match]');
     await click('[data-a=duo]');
     await click('[data-a=bo][data-v="3"]');
     await click('[data-a=duostart]');
@@ -64,6 +66,10 @@ const server = http.createServer((req, res) => {
       await shot('duo_placement_j' + (j + 1));
       await click('[data-a=placeok]');
     }
+    await p.waitForSelector('.plgate [data-a=gateok]', { timeout: 60000 });
+    check(true, 'écran « Placement terminé » en duo');
+    await shot('duo_transition');
+    await p.evaluate(() => document.querySelector('[data-a=gateok]').click());
     check(await has('.overlay.pass.r0'), 'fenêtre J1 avant la partie');
     await click('[data-a=ready]');
     await ready3d();
