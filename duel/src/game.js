@@ -62612,11 +62612,17 @@ function kC() {
       rStrip(s, o, side, me, s.token[o] ? '<span class="jt">jeton</span>' : "");
   St.innerHTML = `
   <div class="play placing">
-  <div class="dhead pick plhead"><div class="dph">${st.gate ? "Placement terminé" : "Placement"}</div><div class="dturn ${mine ? "mine" : ""}">${st.gate ? "" : `<span class="rl r${cur}">J${cur + 1}</span> `}${st.gate ? "Les deux camps sont prêts" : mine ? (p.hot ? "Joueur " + duoN(me) + " place ses unités" : "À vous de placer") : "L'adversaire place ses unités…"}</div><div class="plrow"><div class="plsteps">${step(0)}›${step(1)}›<b>Partie</b></div>${
-    mine
-      ? '<div class="dtm"><div class="dtb"><i id="dr-bar"></i></div><b id="dr-left"></b></div>'
-      : '<div class="dtm"><div class="dtb"><i style="width:100%"></i></div><b>…</b></div>'
-  }</div><button class="gear" data-a="pmenu" aria-label="Menu">☰</button></div>
+  <div class="gbar">
+    <div class="gp me"><b>${Ne(myName)}</b>${p.hot ? "" : `<i>Elo ${Ze().profile?.elo ?? 0}</i>`}</div>
+    <div class="gc"><span id="hud-turn">${st.gate ? "Placement terminé" : mine ? (p.hot ? `Joueur ${duoN(me)} place` : "À vous de placer") : "L'adversaire place…"}</span><div class="gl"><div class="plsteps">${step(0)}›${step(1)}›<b>Partie</b></div></div></div>
+    <div class="gp foe"><b>${Ne(nd())}</b>${p.hot || foeElo === void 0 ? "" : `<i>Elo ${foeElo}</i>`}</div>
+    <button class="gear" data-a="pmenu" aria-label="Menu">☰</button>
+    <div class="gcd ${mine ? "me" : "foe"}">${
+      mine
+        ? '<div class="gbr"><i id="dr-bar"></i><b id="dr-left"></b></div>'
+        : '<div class="gbr"><i style="width:100%"></i><b>…</b></div>'
+    }</div>
+  </div>
   ${roster(foe)}
   <div class="boardwrap" id="bvhost">${strip(foe, "foe")}${strip(me, "me")}${ready ? "" : '<div class="plload"><i class="plspin"></i><b>Chargement du plateau…</b></div>'}</div>
   ${roster(me)}
@@ -62843,6 +62849,38 @@ var ms = () => p.ctx?.kind === "puzzle",
               ? p.ctx.foeName
               : `IA ${To(p.level)}` +
                 (dx() && hr !== "P0" ? " · " + (ho(hr)?.name ?? "") : "");
+// consigne affichée pendant le choix d'une compétence : quoi toucher à chaque étape
+var skVerb = {
+  aimant: { e: "à attirer", c: "d'arrivée" },
+  telekinesiste: { e: "à déplacer", c: "d'arrivée" },
+  mage_chaine: { e: "à immobiliser" },
+};
+function skHint(e, a, N, clicked) {
+  let v = skVerb[a.kind] ?? {},
+    next = new Set(),
+    total = 0,
+    en = 0,
+    al = 0,
+    fr = 0;
+  for (let q of N.m) {
+    total = Math.max(total, q.keys.length);
+    for (let k of q.keys) if (!clicked.includes(k)) next.add(k);
+  }
+  if (N.m.length === 1 && clicked.length)
+    return "Tout est déterminé : touchez « Valider » (ou retouchez une case pour la retirer).";
+  for (let k of next) {
+    let pc = e.occ[k] >= 0 ? e.pieces[e.occ[k]] : null;
+    if (!pc) fr++;
+    else if (pc.owner === p.me) al++;
+    else en++;
+  }
+  let parts = [];
+  if (en) parts.push(`un ennemi ${v.e ?? "ciblé"}`);
+  if (al) parts.push(`un allié ${v.a ?? "ciblé"}`);
+  if (fr) parts.push(`une case ${v.c ?? "en surbrillance"}`);
+  let st = total > 1 ? `Étape ${clicked.length + 1}/${total} : ` : "";
+  return `${st}touchez ${parts.join(" ou ") || "une case en surbrillance"}.${clicked.length ? " Retouchez une case pour l'annuler." : ""}`;
+}
 function TC() {
   let e = p.s,
     t = p.me,
@@ -62882,7 +62920,10 @@ function TC() {
     g = s.some((N) => N.t === "end"),
     m = s.some((N) => N.t === "token"),
     _ = p.skill ? Mo(u, p.clicked) : null,
-    x = !!_ && _.exact.length > 0 && _.longer,
+    x =
+      !!_ &&
+      ((_.exact.length > 0 && _.longer) ||
+        (!_.exact.length && _.m.length === 1 && p.clicked.length > 0)),
     k =
       h === "tuto"
         ? `<div class="card lesson"><b>${Ne(Xi[p.ctx.idx].title)}</b><p class="small">${Ne(Xi[p.ctx.idx].text)}</p></div>`
@@ -62892,9 +62933,14 @@ function TC() {
     S = C
       ? `<div class="card lesson"><b>Énigme ${C.id}</b> <span class="tag">${bx(C.id)}</span> <span class="tag">${C.n} tour${C.n > 1 ? "s" : ""}</span>${C.unique ? ' <span class="tag">Solution unique</span>' : ""}<p class="small">Faites tomber le Roi adverse à 0 PV en ${C.n === 1 ? "ce tour" : `${C.n} tours maximum (tour ${Math.min(M, C.n)}/${C.n}) : l'adversaire répond entre vos tours`}. Vous pouvez annuler vos actions.</p>${p.hint ? `<p class="small hint">Indice : ${Ne(p.hint)}</p>` : ""}${p.sol ? `<ol class="small sol">${p.sol.map((N) => `<li>${Ne(N)}</li>`).join("")}</ol>` : ""}</div>`
       : "",
-    O = a
-      ? bo(a.kind)
-      : `<p class="muted">${i ? "Touchez une de vos pièces." : ""}</p>`,
+    O =
+      a && r && p.skill && u.length
+        ? `<div class="info"><b>${Ne(xt[a.kind].nom)} · compétence</b><p class="skhint">${Ne(skHint(e, a, _, p.clicked))}</p></div>`
+        : a && r && p.atkMode
+          ? `<div class="info"><b>${Ne(xt[a.kind].nom)} · attaque</b><p class="skhint">Touchez l'ennemi à attaquer (case rouge).</p></div>`
+          : a
+            ? bo(a.kind)
+            : `<p class="muted">${i ? "Touchez une de vos pièces." : ""}</p>`,
     y = (N, Q) =>
       Math.max(
         Math.abs(Math.floor(N / rt) - Math.floor(Q / rt)),
@@ -65499,6 +65545,7 @@ St.addEventListener("click", (e) => {
         r = td(a, $t(a), p.sel),
         o = Mo(r, p.clicked);
       if (o.exact.length) return Ii(o.exact[0].a);
+      if (o.m.length === 1 && p.clicked.length) return Ii(o.m[0].a);
       return;
     }
     case "token":

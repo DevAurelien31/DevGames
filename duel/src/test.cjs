@@ -47,6 +47,7 @@ const server = http.createServer((req, res) => {
           if (d.bv.pickCell({ clientX: x, clientY: y }) === want) { sx += x; sy += y; n++; }
       return n ? [sx / n, sy / n] : null;
     }, col);
+const layoutOf = () => p.evaluate(() => [...document.querySelectorAll('.play .gbar, .play .roster, .boardwrap, .play .infoc, .play .row.wrap')].map((e) => { const r = e.getBoundingClientRect(); return Math.round(r.top) + ':' + Math.round(r.height); }).join(' '));
     const drag = async (from, to) => {
       await p.mouse.move(from[0], from[1]); await p.mouse.down();
       await p.mouse.move((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, { steps: 4 });
@@ -82,6 +83,7 @@ const server = http.createServer((req, res) => {
       }
       await ready();
       await shot('J' + (side + 1) + '_vide');
+      const placeLayout = await layoutOf(); console.log('  mise en page placement', placeLayout);
       await drag(await center('[data-a=plchip][data-v="0"]'), await cellPoint(2));
       check((await state()).slots[2] === 0, 'glisser une carte vers le plateau');
       await drag(await cellPoint(2), await cellPoint(4));
@@ -114,6 +116,7 @@ const server = http.createServer((req, res) => {
       await ready();
       await shot('J' + (side + 1) + '_partie');
       check(true, 'la partie démarre');
+      { const gl = await layoutOf(); console.log('  mise en page partie    ', gl); check(gl === placeLayout, 'placement et partie : mêmes positions et hauteurs'); }
       if (process.env.TIPS) console.log('  TIPS', JSON.stringify(await p.evaluate(() => { const w = document.querySelector('#bvhost').getBoundingClientRect(); return { wrap: [w.left, w.top, w.width, w.height], tips: window.__duel.bv.towerTips() }; })));
       {
         const rects = () => p.evaluate(() => [...document.querySelectorAll('.play .roster, .boardwrap')].map((e) => Math.round(e.getBoundingClientRect().top) + ':' + Math.round(e.getBoundingClientRect().height)).join(' '));
@@ -138,6 +141,7 @@ const server = http.createServer((req, res) => {
           await p.evaluate(() => document.querySelector('.overlay')?.click());
           await p.waitForTimeout(800);
           if (mode) { await p.evaluate((m) => document.querySelector('[data-a=' + m + ']')?.click(), mode); await p.waitForTimeout(1500); }
+          console.log('  consigne :', await p.evaluate(() => document.querySelector('.skhint')?.textContent));
           await shot('cases_' + kind + (mode ? '_' + mode : ''));
         }
       }
