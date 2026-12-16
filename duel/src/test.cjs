@@ -83,6 +83,12 @@ const layoutOf = () => p.evaluate(() => [...document.querySelectorAll('.play .gb
       }
       await ready();
       await shot('J' + (side + 1) + '_vide');
+      await p.evaluate(() => document.querySelector('.roster.me .cinfo').click());
+      await p.waitForTimeout(500);
+      check(await p.evaluate(() => !!document.querySelector('[data-pop]')), 'bouton « i » : fiche ouverte au placement');
+      await p.evaluate(() => document.querySelector('[data-pop]').click());
+      await p.waitForTimeout(300);
+      check(!(await p.evaluate(() => window.__duel.g.pl.stage !== 'mine')), 'toujours à son tour de placer après la fiche');
       const placeLayout = await layoutOf(); console.log('  mise en page placement', placeLayout);
       await drag(await center('[data-a=plchip][data-v="0"]'), await cellPoint(2));
       check((await state()).slots[2] === 0, 'glisser une carte vers le plateau');
@@ -116,6 +122,13 @@ const layoutOf = () => p.evaluate(() => [...document.querySelectorAll('.play .gb
       await ready();
       await shot('J' + (side + 1) + '_partie');
       check(true, 'la partie démarre');
+      await p.evaluate(() => document.querySelector('.roster.me [data-a=rost]').click());
+      await p.waitForTimeout(500);
+      check(!(await p.evaluate(() => !!document.querySelector('[data-pop]'))), 'toucher une carte n\'ouvre plus de fenêtre');
+      await p.evaluate(() => document.querySelector('.roster.me .cinfo').click());
+      await p.waitForTimeout(500);
+      check(await p.evaluate(() => !!document.querySelector('[data-pop]')), 'bouton « i » : fiche ouverte en partie');
+      await p.evaluate(() => document.querySelector('[data-pop]').click());
       { const gl = await layoutOf(); console.log('  mise en page partie    ', gl); check(gl === placeLayout, 'placement et partie : mêmes positions et hauteurs'); }
       if (process.env.TIPS) console.log('  TIPS', JSON.stringify(await p.evaluate(() => { const w = document.querySelector('#bvhost').getBoundingClientRect(); return { wrap: [w.left, w.top, w.width, w.height], tips: window.__duel.bv.towerTips() }; })));
       {

@@ -61327,7 +61327,7 @@ var Ob = `<div class="rules">
 <p><b>Règle du Roi :</b> un chemin de cases libres doit toujours relier votre Roi au camp adverse : vous ne pouvez pas l'emmurer.</p>
 <p><b>Draft :</b> chacun choisit un Roi, puis on bannit et on choisit 4 unités à tour de rôle. Le premier joueur place ses pièces en premier, le second place en connaissant ce placement.</p>
 <p><b>Fin :</b> après ${Qa} tours chacun, le Roi qui a le plus de PV gagne ; en cas d'égalité, mort subite.</p>
-<p class="muted">Touchez une pièce pour voir ses actions possibles. Appui long sur une unité (draft, placement ou plateau) : sa carte détaillée.</p></div>`,
+<p class="muted">Touchez une pièce pour voir ses actions possibles. Bouton « i » d’une carte (draft, placement ou partie) : sa fiche détaillée.</p></div>`,
   Pb = () => ({
     profile: null,
     puz: {},
@@ -62344,8 +62344,8 @@ function yC() {
       ? `Joueur ${duoN(p.me)}, choisissez votre Roi`
       : "Choisissez votre Roi";
   ((St.innerHTML = `<div class="dhead pick"><div class="dph">Choix du Roi</div><div class="dturn mine"><span class="rl r${p.me}">J${p.me + 1}</span> ${t}</div><div class="dtm"><div class="dtb"><i id="dr-bar"></i></div><b id="dr-left"></b></div></div>
-  <div class="pgrid4">${Nt.map((n) => `<button class="pc ${xt[n].categorie} ${e === n ? "on" : ""}" data-a="king" data-v="${n}">${nn(n, "own")}<span class="nm">${Ne(zn(n).replace(/^Le Roi /, ""))}</span></button>`).join("")}</div>
-  <p class="small muted fhint">Appui long sur un Roi pour lire sa fiche.</p>
+  <div class="pgrid4">${Nt.map((n) => `<button class="pc ${xt[n].categorie} ${e === n ? "on" : ""}" data-a="king" data-v="${n}">${nn(n, "own")}<span class="nm">${Ne(zn(n).replace(/^Le Roi /, ""))}</span><span class="cinfo" role="button" data-a="cinfo" data-v="${n}" aria-label="Fiche">i</span></button>`).join("")}</div>
+  <p class="small muted fhint">Touchez le bouton « i » d’un Roi pour lire sa fiche.</p>
   <div class="dbar"><button class="btn ghost" data-a="rndking" style="margin-bottom:6px;width:100%">\uD83C\uDFB2 Roi au hasard</button><button class="btn big" data-a="kingok" ${e ? "" : "disabled"}>Choisir ${e ? Ne(zn(e)) : "ce Roi"}</button></div>${md()}`),
     Ax());
 }
@@ -62419,7 +62419,7 @@ function SC() {
     x = Oi.filter((S) => ju === "all" || xt[S].categorie === ju)
       .map((S) => {
         let O = m(S);
-        return `<button class="pc ${xt[S].categorie} ${O} ${p.draftSel === S ? "on" : ""}" data-a="unit" data-v="${S}">${nn(S, "own")}<span class="nm">${Ne(zn(S).replace(/^(Le |La |L'|Les )?(Roi )?/, ""))}</span>${O === "banned" ? '<i class="bx">✕</i>' : O ? '<i class="tk">✓</i>' : ""}</button>`;
+        return `<button class="pc ${xt[S].categorie} ${O} ${p.draftSel === S ? "on" : ""}" data-a="unit" data-v="${S}">${nn(S, "own")}<span class="nm">${Ne(zn(S).replace(/^(Le |La |L'|Les )?(Roi )?/, ""))}</span>${O === "banned" ? '<i class="bx">✕</i>' : O ? '<i class="tk">✓</i>' : ""}<span class="cinfo" role="button" data-a="cinfo" data-v="${S}" aria-label="Fiche">i</span></button>`;
       })
       .join(""),
     k = t ? "done" : n.kind,
@@ -62439,7 +62439,7 @@ function SC() {
   ${v(1)}
   <div class="chips">${g}</div>
   <div class="pgrid4">${x}</div>
-  <p class="small muted fhint">Appui long sur une unité pour lire sa fiche.</p>
+  <p class="small muted fhint">Touchez le bouton « i » d’une unité pour lire sa fiche.</p>
   <div class="dbar">${i && !t ? `<button class="btn ghost" data-a="rnddraft" style="margin-bottom:6px;width:100%">\uD83C\uDFB2 ${n.kind === "ban" ? "Ban" : "Pick"} au hasard</button>` : ""}<button class="btn big ${n?.kind === "ban" ? "ban" : ""}${M ? "" : " off"}" data-a="draftok" ${M ? "" : `data-why="${t ? "La draft est terminée." : !i ? `Ce n'est pas votre tour : l'adversaire ${n.kind === "ban" ? "bannit" : "choisit"}.` : n.kind === "ban" ? "Touchez d'abord une unité à bannir." : "Touchez d'abord une unité à choisir."}"`}>${t ? "…" : n.kind === "ban" ? "Bannir" : "Choisir"}${p.draftSel ? " " + Ne(zn(p.draftSel)) : ""}</button></div>${md()}`),
     (Yu = -1),
     Ex());
@@ -62726,6 +62726,7 @@ document.addEventListener("pointerdown", (e) => {
     p.rules
   )
     return;
+  if (e.target.closest?.(".cinfo")) return;
   let chip = e.target.closest?.('[data-a="plchip"]'),
     i = null;
   if (chip) i = Number(chip.dataset.v);
@@ -62806,7 +62807,7 @@ function rRoster(e, N, Q, t, extra) {
     .sort((_e, pe) => Number(pe.king) - Number(_e.king))
     .map((_e) => {
       let x = extra(_e);
-      return `<button class="rchip ${xt[_e.kind].categorie} ${x.cls} ${_e.immo > 0 ? "frozen" : ""}" ${x.attr}>${nn(_e.kind, N === t ? "own" : "foe")}<span>${plShort(_e.kind)}</span>${cb(_e, e)}</button>`;
+      return `<button class="rchip ${xt[_e.kind].categorie} ${x.cls} ${_e.immo > 0 ? "frozen" : ""}" ${x.attr}>${nn(_e.kind, N === t ? "own" : "foe")}<span>${plShort(_e.kind)}</span>${cb(_e, e)}<span class="cinfo" role="button" data-a="cinfo" data-v="${_e.kind}" data-pid="${_e.id}" aria-label="Fiche">i</span></button>`;
     })
     .join("")}</div>`;
 }
@@ -62830,8 +62831,42 @@ function td(e, t, n) {
     .filter((i) => i.t === "skill" && i.piece === n)
     .map((i) => ({ a: i, keys: gr(e, i) }));
 }
+function pairOk(a, clicks) {
+  if (!a.targets || !a.cells || !p.s) return !0;
+  let pc = p.s.pieces,
+    tIdx = a.targets.map((x) => pc[x].idx);
+  for (let j = 0; j < clicks.length; j++) {
+    if (j % 2 === 0) {
+      if (!tIdx.includes(clicks[j])) return !1;
+    } else {
+      let k = tIdx.indexOf(clicks[j - 1]);
+      if (k < 0 || a.cells[k] !== clicks[j]) return !1;
+    }
+  }
+  return !0;
+}
+// cases à toucher ensuite (Automate : d'abord une cible, puis sa case d'arrivée)
+function nextKeys(N, clicked) {
+  let out = new Set();
+  for (let q of N.m) {
+    let a = q.a;
+    if (a.targets && a.cells && p.s) {
+      let pc = p.s.pieces;
+      if (clicked.length % 2 === 0) {
+        for (let x of a.targets)
+          if (!clicked.includes(pc[x].idx)) out.add(pc[x].idx);
+      } else {
+        let last = clicked[clicked.length - 1];
+        a.targets.forEach((x, k) => {
+          if (pc[x].idx === last) out.add(a.cells[k]);
+        });
+      }
+    } else for (let k of q.keys) if (!clicked.includes(k)) out.add(k);
+  }
+  return out;
+}
 function Mo(e, t) {
-  let n = e.filter((s) => t.every((a) => s.keys.includes(a))),
+  let n = e.filter((s) => t.every((a) => s.keys.includes(a)) && pairOk(s.a, t)),
     i = n.filter((s) => s.keys.length === t.length);
   return { m: n, exact: i, longer: n.length > i.length };
 }
@@ -62854,20 +62889,36 @@ var skVerb = {
   aimant: { e: "à attirer", c: "d'arrivée" },
   telekinesiste: { e: "à déplacer", c: "d'arrivée" },
   mage_chaine: { e: "à immobiliser" },
+  chargeur: { e: "à charger (il sera repoussé)" },
+  messager: { a: "qui gagne +1 déplacement" },
+  purificateur: { a: "à libérer" },
+  sauteur: { e: "à enjamber", a: "à enjamber", c: "d'atterrissage" },
+  illusionniste: { e: "à échanger", a: "à échanger" },
+  mur_de_glace: { c: "pour le mur" },
+  trappeur: { c: "pour un piège" },
+  roi_diplomate: { a: "à échanger" },
 };
 function skHint(e, a, N, clicked) {
   let v = skVerb[a.kind] ?? {},
-    next = new Set(),
+    first = N.m[0]?.a;
+  if (N.m.length === 1 && clicked.length)
+    return "Une seule possibilité : touchez « Valider » (la case allumée est l'arrivée).";
+  // Automate : une étape « cible » puis une étape « case d'arrivée », pour chaque ennemi attiré
+  if (first && first.targets && first.cells && p.s) {
+    let n = first.targets.length,
+      k = Math.floor(clicked.length / 2) + 1;
+    if (clicked.length % 2 === 0)
+      return `Ennemi ${k}/${n} : touchez l'ennemi ${v.e ?? "visé"} (case allumée).`;
+    let last = p.s.occ[clicked[clicked.length - 1]],
+      nm = last >= 0 ? xt[p.s.pieces[last].kind].nom : "l'ennemi";
+    return `Ennemi ${k}/${n} : touchez la case ${v.c ?? "voulue"} pour ${nm}.`;
+  }
+  let next = nextKeys(N, clicked),
     total = 0,
     en = 0,
     al = 0,
     fr = 0;
-  for (let q of N.m) {
-    total = Math.max(total, q.keys.length);
-    for (let k of q.keys) if (!clicked.includes(k)) next.add(k);
-  }
-  if (N.m.length === 1 && clicked.length)
-    return "Tout est déterminé : touchez « Valider » (ou retouchez une case pour la retirer).";
+  for (let q of N.m) total = Math.max(total, q.keys.length);
   for (let k of next) {
     let pc = e.occ[k] >= 0 ? e.pieces[e.occ[k]] : null;
     if (!pc) fr++;
@@ -62875,11 +62926,27 @@ function skHint(e, a, N, clicked) {
     else en++;
   }
   let parts = [];
-  if (en) parts.push(`un ennemi ${v.e ?? "ciblé"}`);
-  if (al) parts.push(`un allié ${v.a ?? "ciblé"}`);
+  if (en) parts.push(`un ennemi ${v.e ?? "visé"}`);
+  if (al) parts.push(`un allié ${v.a ?? "visé"}`);
   if (fr) parts.push(`une case ${v.c ?? "en surbrillance"}`);
   let st = total > 1 ? `Étape ${clicked.length + 1}/${total} : ` : "";
   return `${st}touchez ${parts.join(" ou ") || "une case en surbrillance"}.${clicked.length ? " Retouchez une case pour l'annuler." : ""}`;
+}
+// aide générale : ce qu'on peut faire avec la pièce choisie
+function actHelp(e, a, mine) {
+  if (!mine)
+    return "C'est le tour de l'adversaire. Touchez une pièce pour la voir.";
+  if (!a)
+    return "Touchez une de vos pièces pour la jouer. Le bouton « i » d'une carte ouvre sa fiche.";
+  if (a.owner !== p.me)
+    return "Pièce adverse : touchez une de vos pièces pour agir.";
+  if (a.immo === 2)
+    return "Immobilisée : elle ne peut ni se déplacer ni attaquer ce tour.";
+  let t = xt[a.kind],
+    sk = t.passif
+      ? "Compétence passive (toujours active)."
+      : `Compétence : « ${t.cible} », portée ${t.portee} (fiche : bouton « i »).`;
+  return `Case verte : se déplacer. Attaque : frapper un ennemi adjacent. ${sk}`;
 }
 function TC() {
   let e = p.s,
@@ -62903,8 +62970,7 @@ function TC() {
   if (i && r)
     if (((u = td(e, s, p.sel)), p.skill)) {
       let N = Mo(u, p.clicked);
-      for (let Q of N.m)
-        for (let _e of Q.keys) if (!p.clicked.includes(_e)) c.add(_e);
+      for (let k of nextKeys(N, p.clicked)) c.add(k);
     } else
       for (let N of s) {
         if (N.t === "move" && N.piece === p.sel && !p.atkMode) o.add(N.to);
@@ -62938,9 +63004,7 @@ function TC() {
         ? `<div class="info"><b>${Ne(xt[a.kind].nom)} · compétence</b><p class="skhint">${Ne(skHint(e, a, _, p.clicked))}</p></div>`
         : a && r && p.atkMode
           ? `<div class="info"><b>${Ne(xt[a.kind].nom)} · attaque</b><p class="skhint">Touchez l'ennemi à attaquer (case rouge).</p></div>`
-          : a
-            ? bo(a.kind)
-            : `<p class="muted">${i ? "Touchez une de vos pièces." : ""}</p>`,
+          : `<div class="info"><b>${a ? Ne(xt[a.kind].nom) : "Aide"}</b>${a ? `<div class="itag"><span class="tag"><span class="kc ${xt[a.kind].categorie}">${xt[a.kind].categorie}</span> · ${xt[a.kind].passif ? "passif" : "coût " + xt[a.kind].cout}</span></div>` : ""}<p class="skhint">${Ne(actHelp(e, a, i))}</p></div>`,
     y = (N, Q) =>
       Math.max(
         Math.abs(Math.floor(N / rt) - Math.floor(Q / rt)),
@@ -65276,6 +65340,8 @@ document.addEventListener("contextmenu", (e) => {
   if (e.target.closest(h3)) e.preventDefault();
 });
 St.addEventListener("pointerdown", (e) => {
+  // les fiches ne s'ouvrent plus à l'appui long : seulement avec le bouton « i » des cartes
+  return;
   if (p.screen === "place" && e.target.closest('[data-a="plchip"]')) return;
   let t = e.target,
     n =
@@ -65503,12 +65569,19 @@ St.addEventListener("click", (e) => {
       return vx();
     case "cell":
       return s0(Number(i));
+    case "cinfo": {
+      let pc =
+        p.screen === "play" && t.dataset.pid !== void 0 && p.s
+          ? p.s.pieces[Number(t.dataset.pid)]
+          : void 0;
+      return xd(i, pc);
+    }
     case "rost": {
       let a = Number(i),
         r = p.s.pieces[a];
       if (!r) return;
       if (!p.skill && !p.atkMode) p.sel = a;
-      return (oe(), xd(r.kind, r));
+      return oe();
     }
     case "movemode":
       return (

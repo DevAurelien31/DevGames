@@ -4455,3 +4455,9 @@ body {
 .play .infoc .skhint { font-size: 0.86rem !important; font-weight: 600; color: #e9d5ff; }
 /* même hauteur de bandeau en placement et en partie */
 .play .gbar { min-height: 56px; box-sizing: border-box; }
+
+/* bouton « i » des cartes : seul moyen d'ouvrir la fiche */
+.rchip, .pc { position: relative; }
+.cinfo { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(15, 23, 42, 0.88); border: 1.5px solid #e2e8f0; color: #fff; font: italic 700 0.82rem/1 Georgia, serif; z-index: 5; cursor: pointer; }
+.cinfo::after { content: ""; position: absolute; inset: -8px; }
+.rchip .cinfo { top: 1px; right: 1px; width: 20px; height: 20px; font-size: 0.9rem; }
