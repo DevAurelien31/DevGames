@@ -34665,17 +34665,17 @@ function yu2() {
     g.addColorStop(1, "rgba(255,255,255,.96)"),
     (t.fillStyle = g),
     t.beginPath(),
-    t.roundRect(12, 12, 232, 232, 34),
+    t.roundRect(6, 6, 244, 244, 34),
     t.fill());
-  ((t.lineWidth = 22),
+  ((t.lineWidth = 32),
     (t.strokeStyle = "rgba(0,0,0,.6)"),
     t.beginPath(),
-    t.roundRect(24, 24, 208, 208, 28),
+    t.roundRect(22, 22, 212, 212, 26),
     t.stroke(),
-    (t.lineWidth = 13),
+    (t.lineWidth = 22),
     (t.strokeStyle = "rgba(255,255,255,1)"),
     t.beginPath(),
-    t.roundRect(24, 24, 208, 208, 28),
+    t.roundRect(22, 22, 212, 212, 26),
     t.stroke());
   return (Ch2 = tr(e, !0));
 }
@@ -39178,7 +39178,7 @@ function SE(e, t, n, i = () => {}) {
     }, // couleurs saturées : visibles sur cases blanches ET sombres
     R = [],
     N = [],
-    Q = new di(0.93 * It, 0.93 * It),
+    Q = new di(0.99 * It, 0.99 * It),
     _e = (E) =>
       new Mt({
         map: yu2(),

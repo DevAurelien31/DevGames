@@ -115,6 +115,18 @@ const server = http.createServer((req, res) => {
       await shot('J' + (side + 1) + '_partie');
       check(true, 'la partie démarre');
       if (process.env.TIPS) console.log('  TIPS', JSON.stringify(await p.evaluate(() => { const w = document.querySelector('#bvhost').getBoundingClientRect(); return { wrap: [w.left, w.top, w.width, w.height], tips: window.__duel.bv.towerTips() }; })));
+      {
+        const rects = () => p.evaluate(() => [...document.querySelectorAll('.play .roster, .boardwrap')].map((e) => Math.round(e.getBoundingClientRect().top) + ':' + Math.round(e.getBoundingClientRect().height)).join(' '));
+        const before = await rects();
+        for (const id of await p.evaluate(() => [...document.querySelectorAll('.roster.me [data-a=rost]')].map((e) => e.dataset.v))) {
+          await p.evaluate((id) => document.querySelector('.roster.me [data-a=rost][data-v="' + id + '"]').click(), id);
+          await p.waitForTimeout(500);
+          await p.evaluate(() => document.querySelector('.overlay[data-pop]')?.click());
+          await p.waitForTimeout(300);
+          const now = await rects();
+          check(now === before, 'cartes et plateau immobiles après avoir touché une unité (' + id + ')');
+        }
+      }
       if (process.env.CELLS) {
         const ids = await p.evaluate(() => { const g = window.__duel.g; return g.s.pieces.filter((x) => x.owner === g.me).map((x) => x.id + ':' + x.kind); });
         console.log('  pièces', ids.join(' '));
