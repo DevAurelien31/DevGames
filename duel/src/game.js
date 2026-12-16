@@ -34660,17 +34660,22 @@ function yu2() {
   if (Ch2) return Ch2;
   let [e, t] = er(256),
     g = t.createRadialGradient(128, 128, 20, 128, 128, 130);
-  (g.addColorStop(0, "rgba(255,255,255,.16)"),
-    g.addColorStop(0.7, "rgba(255,255,255,.34)"),
-    g.addColorStop(1, "rgba(255,255,255,.55)"),
+  (g.addColorStop(0, "rgba(255,255,255,.8)"),
+    g.addColorStop(0.7, "rgba(255,255,255,.9)"),
+    g.addColorStop(1, "rgba(255,255,255,.96)"),
     (t.fillStyle = g),
     t.beginPath(),
-    t.roundRect(16, 16, 224, 224, 34),
+    t.roundRect(12, 12, 232, 232, 34),
     t.fill());
-  ((t.lineWidth = 9),
-    (t.strokeStyle = "rgba(255,255,255,.95)"),
+  ((t.lineWidth = 22),
+    (t.strokeStyle = "rgba(0,0,0,.6)"),
     t.beginPath(),
-    t.roundRect(21, 21, 214, 214, 30),
+    t.roundRect(24, 24, 208, 208, 28),
+    t.stroke(),
+    (t.lineWidth = 13),
+    (t.strokeStyle = "rgba(255,255,255,1)"),
+    t.beginPath(),
+    t.roundRect(24, 24, 208, 208, 28),
     t.stroke());
   return (Ch2 = tr(e, !0));
 }
@@ -39162,10 +39167,10 @@ function SE(e, t, n, i = () => {}) {
   }
   let Y = new Map(),
     ne = {
-      move: 0x16c35a,
-      atk: 0xf43f3f,
-      skill: 0x9d5cff,
-      pick: 0x00b8d9,
+      move: 0x0b9a43,
+      atk: 0xd91f2b,
+      skill: 0x7c3aed,
+      pick: 0x0094b8,
       placeA: 0x1d4ed8,
       placeB: 0xea580c,
       last: 0xffb020,
@@ -39382,7 +39387,7 @@ function SE(e, t, n, i = () => {}) {
       let V = R[Ae(A)];
       ((V.material = pe[F].clone()), (V.visible = !0), (N[Ae(A)] = F));
       let X = Ce[Ae(A)];
-      ((X.material = Le[F]), (X.visible = F === "placeA" || F === "placeB"));
+      ((X.material = Le[F]), (X.visible = !1));
     };
     if (be) {
       for (let A of be.last) E(A, "last");
@@ -39920,7 +39925,7 @@ function SE(e, t, n, i = () => {}) {
                 ? 0.55
                 : P === "last"
                   ? 0.5
-                  : 0.72 + 0.25 * Math.sin(m * 5 + X);
+                  : 0.88 + 0.12 * Math.sin(m * 5 + X);
           }
         }),
         D(A));
@@ -62607,11 +62612,11 @@ function kC() {
       rStrip(s, o, side, me, s.token[o] ? '<span class="jt">jeton</span>' : "");
   St.innerHTML = `
   <div class="play placing">
-  <div class="dhead pick plhead"><div class="dph">${st.gate ? "Placement terminé" : "Phase de placement"}</div><div class="dturn ${mine ? "mine" : ""}">${st.gate ? "" : `<span class="rl r${cur}">J${cur + 1}</span> `}${st.gate ? "Les deux camps sont prêts" : mine ? (p.hot ? "Joueur " + duoN(me) + " place ses unités" : "À vous de placer") : "L'adversaire place ses unités…"}</div><div class="plsteps">${step(0)}›${step(1)}›<b>Partie</b></div>${
+  <div class="dhead pick plhead"><div class="dph">${st.gate ? "Placement terminé" : "Placement"}</div><div class="dturn ${mine ? "mine" : ""}">${st.gate ? "" : `<span class="rl r${cur}">J${cur + 1}</span> `}${st.gate ? "Les deux camps sont prêts" : mine ? (p.hot ? "Joueur " + duoN(me) + " place ses unités" : "À vous de placer") : "L'adversaire place ses unités…"}</div><div class="plrow"><div class="plsteps">${step(0)}›${step(1)}›<b>Partie</b></div>${
     mine
       ? '<div class="dtm"><div class="dtb"><i id="dr-bar"></i></div><b id="dr-left"></b></div>'
       : '<div class="dtm"><div class="dtb"><i style="width:100%"></i></div><b>…</b></div>'
-  }<button class="gear" data-a="pmenu" aria-label="Menu">☰</button></div>
+  }</div><button class="gear" data-a="pmenu" aria-label="Menu">☰</button></div>
   ${roster(foe)}
   <div class="boardwrap" id="bvhost">${strip(foe, "foe")}${strip(me, "me")}${ready ? "" : '<div class="plload"><i class="plspin"></i><b>Chargement du plateau…</b></div>'}</div>
   ${roster(me)}
