@@ -63475,7 +63475,28 @@ function n0() {
     if (a && !t(s)) ((e.ach[s] = Date.now()), p.newAch.push(s));
   wn();
 }
+// fin de partie : on laisse jouer l'animation du dernier coup, on affiche le dernier cœur
+// disparu, puis seulement on clôture
 function Vl() {
+  if (p.done || p.endWait) return;
+  let st = p.s,
+    t0 = Date.now(),
+    quick = ms() || !p.s?.over || p.abandoned || p.screen !== "play";
+  if (quick) return VlNow();
+  ((p.endWait = !0), (p.thinking = !0));
+  let tick = () => {
+    if (p.s !== st) return;
+    if (zt.busy?.() && Date.now() - t0 < 6000) return bi(tick, 150);
+    p.endHold = !0;
+    oe();
+    bi(() => {
+      if (p.s !== st) return;
+      ((p.endWait = !1), (p.endHold = !1), VlNow(), oe());
+    }, 1400);
+  };
+  bi(tick, 350);
+}
+function VlNow() {
   if (p.done) return;
   p.done = !0;
   let e = p.s,
