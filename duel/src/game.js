@@ -39081,29 +39081,40 @@ function SE(e, t, n, i = () => {}) {
       if (E) {
         let A = this.fit,
           F = new Jt(),
-          V = Math.max(0.5, (A.w / 2) * 1.3 + 0.1),
-          X = (A.h / 2) * 1.12 + 0.08,
-          P = Math.max(0.5, (A.d / 2) * 1.3 + 0.1),
-          W = new Ve(Ke, Z);
-        (W.scale.set(V, X, P), W.position.set(A.cx, A.cy, A.cz), F.add(W));
-        let Te = new qn(ft, Ee);
-        (Te.scale.copy(W.scale), Te.position.copy(W.position), F.add(Te));
-        let Oe = 9,
-          Xe = Math.max(V, P) * 0.92;
-        for (let ct = 0; ct < Oe; ct++) {
-          let at = (ct / Oe) * Math.PI * 2 + 0.3,
-            Se = 0.22 + (ct % 3) * 0.16,
-            Lt = new Ve(fe, Ie);
-          (Lt.scale.set(1.1, 2.4 + Se * 4, 1.1),
-            Lt.position.set(
-              A.cx + Math.cos(at) * Xe,
-              Se * 0.9,
-              A.cz + Math.sin(at) * Xe,
-            ),
-            (Lt.rotation.z = -Math.cos(at) * 0.35),
-            (Lt.rotation.x = Math.sin(at) * 0.35),
-            F.add(Lt));
-        }
+          R0 = Math.min(0.5, Math.max(0.36, (Math.max(A.w, A.d) / 2) * 0.9 + 0.06)),
+          cv = document.createElement("canvas");
+        ((cv.width = 1024), (cv.height = 128));
+        let cx = cv.getContext("2d"),
+          n = 12,
+          st = 1024 / n,
+          link = (x, flat) => {
+            let w = flat ? st * 1.28 : st * 0.95,
+              h = flat ? 92 : 34;
+            (cx.beginPath(), cx.roundRect(x - w / 2, 64 - h / 2, w, h, h / 2));
+            if (flat) {
+              ((cx.lineWidth = 38), (cx.strokeStyle = "#1a0306"), cx.stroke());
+              ((cx.lineWidth = 24), (cx.strokeStyle = "#ff2438"), cx.stroke());
+              ((cx.lineWidth = 7), (cx.strokeStyle = "#ff9aa2"), cx.stroke());
+            } else {
+              ((cx.fillStyle = "#e0172b"), cx.fill(), (cx.lineWidth = 8), (cx.strokeStyle = "#1a0306"), cx.stroke());
+            }
+          };
+        cx.translate(0, 0);
+        for (let k = 0; k <= n; k++) link(k * st, !0);
+        for (let k = 0; k < n; k++) link(k * st + st / 2, !1);
+        let tx = new Vi(cv);
+        tx.colorSpace = Mn;
+        let mat = new Mt({ map: tx, transparent: !0, alphaTest: 0.3, side: 2, toneMapped: !1 }),
+          band = (y, r, rx, rz) => {
+            let m = new Ve(new Tt(r, r, r * 0.42, 48, 1, !0), mat);
+            (m.position.set(0, y, 0), m.rotation.set(rx, 0, rz), F.add(m));
+          };
+        (band(A.h * 0.2, R0 * 1.02, 0.12, 0.3), band(A.h * 0.36, R0 * 0.92, -0.1, -0.34));
+        let gr = new Ve(
+          new Ka(0.4, 0.52, 48),
+          new Mt({ color: new me(0xff1f35), transparent: !0, opacity: 0.85, depthWrite: !1, toneMapped: !1, side: 2 }),
+        );
+        ((gr.rotation.x = -Math.PI / 2), (gr.position.y = 0.035), F.add(gr));
         ((this.shell = F),
           this.rig.root.add(F),
           F.scale.setScalar(0.01),
