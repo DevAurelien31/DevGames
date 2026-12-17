@@ -4482,7 +4482,7 @@ body {
 
 /* bouton « i » : un seul médaillon bronze, sans texte, toujours en haut à gauche */
 .cinfo { position: absolute; z-index: 5; cursor: pointer; border-radius: 50%; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><radialGradient id='g' cx='.4' cy='.35' r='.75'><stop offset='0' stop-color='%23333a4a'/><stop offset='1' stop-color='%23131824'/></radialGradient></defs><g fill='%238d7a5c'><path d='M50 0l9 12H41zM50 100l9-12H41zM0 50l12-9v18zM100 50l-12-9v18z'/></g><circle cx='50' cy='50' r='43' fill='url(%23g)' stroke='%23a08b69' stroke-width='7'/><circle cx='50' cy='50' r='35' fill='none' stroke='%23594b37' stroke-width='3'/><g fill='%23e8e8e6'><path d='M52 19c6-2 13 0 12 6s-12 8-15 2c-1-3 0-7 3-8z'/><path d='M36 42l23-4-8 30c-1 4 1 4 7 0l2 4c-10 10-26 13-23-1l7-24h-9z'/></g></svg>") center/contain no-repeat; box-shadow: 0 1px 3px rgba(0,0,0,.55); }
-.rchip .cinfo { top: 2px; left: 2px; width: 18px; height: 18px; }
+.rchip .cinfo { top: 1px; left: 1px; width: 15px; height: 15px; }
 .pc .cinfo { top: -8px; left: -7px; width: 25px; height: 25px; }
 .tms .pcol { position: relative; }
 .tms .pcol .cinfo { top: -7px; left: -3px; width: 21px; height: 21px; }
@@ -4493,6 +4493,6 @@ body {
 .pc.banned .bx { inset: auto; top: 50%; left: 50%; width: 46px; height: 46px; transform: translate(-50%, calc(-50% - 8px)); text-shadow: none; filter: drop-shadow(0 0 3px #000); background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M18 18L82 82M82 18L18 82' stroke='%23ef4444' stroke-width='17' stroke-linecap='round'/></svg>") center/contain no-repeat; }
 /* phase en gras, « à vous » clignotant */
 .play .gbar .gc .dph { font-weight: 900; opacity: 1; color: #fff; -webkit-text-stroke: 0.35px currentColor; }
-.play:is(.dplay, .placing) .gbar .gc .dturn.blink { animation: dblink 1s ease-in-out infinite; }
-@keyframes dblink { 50% { opacity: 0.2; } }
-@media (prefers-reduced-motion: reduce) { .play:is(.dplay, .placing) .gbar .gc .dturn.blink { animation-duration: 2s; } }
+.play:is(.dplay, .placing) .gbar .gc .dturn.blink { animation: dblink 2.4s ease-in-out infinite; }
+@keyframes dblink { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .play:is(.dplay, .placing) .gbar .gc .dturn.blink { animation-duration: 3.5s; } }

@@ -62674,7 +62674,14 @@ function plFoeClock() {
   let st = p.pl;
   if (!st || st.stage !== "foe" || !st.ok || st.gate) return;
   st.foeAt ??= Date.now();
-  c0(Math.max(0, lx - (Date.now() - st.foeAt) / 1000), lx);
+  let left = Math.max(0, lx - (Date.now() - st.foeAt) / 1000);
+  c0(left, lx);
+  if (left <= 0 && !tt && !p.hot) {
+    p.aiPlace ??= p.rng.shuffle([0, 1, 2, 3, 4, 5]).slice(0, 5);
+    st.shown = 5;
+    if (p.me === 1) ((st.stage = "mine"), oe());
+    else vx();
+  }
 }
 window.setInterval(() => {
   if (p.screen === "place") plFoeClock();
@@ -64585,6 +64592,7 @@ function fr() {
     return oe();
   }
   if (t.player === p.me) return oe();
+  let step = e.step;
   if (tt) {
     (oe(), wa());
     return;
@@ -64592,7 +64600,7 @@ function fr() {
   (oe(),
     bi(
       () => {
-        if (p.screen !== "draft" || p.d !== e) return;
+        if (p.screen !== "draft" || p.d !== e || e.step !== step) return;
         (gd(e, p.bot.draft(e, pn(), p.rng)), fr());
       },
       1500 + Math.floor(Math.random() * 4500),
@@ -66053,9 +66061,13 @@ function c0(e, t) {
   if (n)
     ((n.textContent = Math.ceil(e) + " s"),
       n.classList.toggle("warn", e <= 10));
-  if (i)
+  if (i) {
+    let fresh = !i.style.width;
+    if (fresh) i.style.transition = "none";
     ((i.style.width = (e / t) * 100 + "%"),
       i.classList.toggle("warn", e <= 10));
+    if (fresh) (void i.offsetWidth, (i.style.transition = ""));
+  }
 }
 function Ax() {
   let e = `${p.hot}:${p.hotKing}:${p.me}`;
@@ -66126,7 +66138,7 @@ window.setInterval(() => {
     return;
   }
   Ex();
-  let t = qs(p.d).player === p.me || p.hot;
+  let t = qs(p.d).player === p.me || p.hot || !tt;
   if (Math.max(0, Wp - (Date.now() - fd) / 1000) <= 0 && t) {
     let i = p.d.pool,
       s =
