@@ -62341,12 +62341,14 @@ function yC() {
     t = p.hot
       ? `Joueur ${duoN(p.me)}, choisissez votre Roi`
       : "Choisissez votre Roi";
-  ((St.innerHTML = `${dBar("Choix du Roi", `<span class="rl r${p.me}">J${p.me + 1}</span> À vous de choisir`, '<i id="dr-bar"></i><b id="dr-left"></b>', !0)}
-  <div class="pgrid4">${Nt.map((n) => `<button class="pc ${xt[n].categorie} ${e === n ? "on" : ""}" data-a="king" data-v="${n}">${nn(n, "own")}<span class="nm">${Ne(zn(n).replace(/^Le Roi /, ""))}</span><span class="cinfo" role="button" data-a="cinfo" data-v="${n}" aria-label="Fiche">i</span></button>`).join("")}</div>
+  ((St.innerHTML = `${dBar("Choix du Roi", `<span class="rl r${p.me}">J${p.me + 1}</span> À vous de choisir un roi`, '<i id="dr-bar"></i><b id="dr-left"></b>', !0)}
+  <div class="pgrid4">${Nt.map((n) => `<button class="pc ${xt[n].categorie} ${e === n ? "on" : ""}" data-a="king" data-v="${n}">${nn(n, "own")}<span class="nm">${Ne(zn(n).replace(/^Le Roi /, ""))}</span><span class="cinfo" role="button" data-a="cinfo" data-v="${n}" aria-label="Fiche"></span></button>`).join("")}</div>
   <p class="small muted fhint">Touchez le bouton « i » d’un Roi pour lire sa fiche.</p>
   <div class="dbar"><button class="btn ghost" data-a="rndking" style="margin-bottom:6px;width:100%">\uD83C\uDFB2 Roi au hasard</button><button class="btn big" data-a="kingok" ${e ? "" : "disabled"}>Choisir ${e ? Ne(zn(e)) : "ce Roi"}</button></div>${md()}`),
     Ax());
 }
+var tmInfo = (k) =>
+  `<span class="cinfo" role="button" data-a="cinfo" data-v="${k}" aria-label="Fiche"></span>`;
 var dBarSeen = "";
 function dBar(phase, turn, timer, mine) {
   if (dBarSeen !== p.screen) {
@@ -62409,13 +62411,13 @@ function SC() {
       return -1;
     },
     v = (S) =>
-      `<div class="tm ${s(S)} r${S}"><div class="tmh"><span class="rl r${S}">J${S + 1}</span> ${p.hot ? `Joueur ${duoN(S)}` : S === p.me ? `${Ne(Ze().profile?.name ?? "Vous")} · Elo ${Ze().profile?.elo ?? 0}` : `${Ne(nd())}${Xs[p.level] !== void 0 ? ` · Elo ${Xs[p.level]}` : ""}`}</div><div class="tms"><div class="pcol">${nn(p.kings[S], s(S))}<span class="snm">${Ne(zn(p.kings[S]).replace(/^(Le |La |L'|Les )?(Roi )?/, ""))}</span></div>${[
+      `<div class="tm ${s(S)} r${S}"><div class="tmh"><span class="rl r${S}">J${S + 1}</span> ${p.hot ? `Joueur ${duoN(S)}` : S === p.me ? `${Ne(Ze().profile?.name ?? "Vous")} · Elo ${Ze().profile?.elo ?? 0}` : `${Ne(nd())}${Xs[p.level] !== void 0 ? ` · Elo ${Xs[p.level]}` : ""}`}</div><div class="tms"><div class="pcol">${nn(p.kings[S], s(S))}<span class="snm">${Ne(zn(p.kings[S]).replace(/^(Le |La |L'|Les )?(Roi )?/, ""))}</span>${tmInfo(p.kings[S])}</div>${[
         0, 1, 2, 3,
       ]
         .map((O) => {
           let y = e.picks[S][O],
             T = h(S, O);
-          return `<div class="pcol"><div class="ps ${y ? "full " + xt[y].categorie : ""} ${T === e.step ? "cur" : ""} ${T === Yu ? "new" : ""}">${y ? nn(y, s(S)) : "<i>?</i>"}</div><span class="snm">${y ? Ne(zn(y).replace(/^(Le |La |L'|Les )?(Roi )?/, "")) : ""}</span></div>`;
+          return `<div class="pcol"><div class="ps ${y ? "full " + xt[y].categorie : ""} ${T === e.step ? "cur" : ""} ${T === Yu ? "new" : ""}">${y ? nn(y, s(S)) : "<i>?</i>"}</div><span class="snm">${y ? Ne(zn(y).replace(/^(Le |La |L'|Les )?(Roi )?/, "")) : ""}</span>${y ? tmInfo(y) : ""}</div>`;
         })
         .join("")}</div></div>`,
     g = ["all", "Tank", "Mage", "Support", "Assassin"]
@@ -62433,19 +62435,19 @@ function SC() {
     x = Oi.filter((S) => ju === "all" || xt[S].categorie === ju)
       .map((S) => {
         let O = m(S);
-        return `<button class="pc ${xt[S].categorie} ${O} ${p.draftSel === S ? "on" : ""}" data-a="unit" data-v="${S}">${nn(S, "own")}<span class="nm">${Ne(zn(S).replace(/^(Le |La |L'|Les )?(Roi )?/, ""))}</span>${O === "banned" ? '<i class="bx">✕</i>' : O ? '<i class="tk">✓</i>' : ""}<span class="cinfo" role="button" data-a="cinfo" data-v="${S}" aria-label="Fiche">i</span></button>`;
+        return `<button class="pc ${xt[S].categorie} ${O} ${p.draftSel === S ? "on" : ""}" data-a="unit" data-v="${S}">${nn(S, "own")}<span class="nm">${Ne(zn(S).replace(/^(Le |La |L'|Les )?(Roi )?/, ""))}</span>${O === "banned" ? '<i class="bx">✕</i>' : O ? '<i class="tk">✓</i>' : ""}<span class="cinfo" role="button" data-a="cinfo" data-v="${S}" aria-label="Fiche"></span></button>`;
       })
       .join(""),
     k = t ? "done" : n.kind,
     C = t
       ? "Draft terminée"
       : p.hot
-        ? `Joueur ${duoN(n.player)} : ${n.kind === "ban" ? "bannit" : "choisit"}`
+        ? `Joueur ${duoN(n.player)} : ${n.kind === "ban" ? "bannit" : "choisit"} une unité`
         : i
           ? n.kind === "ban"
             ? "À vous de bannir une unité"
             : "À vous de choisir une unité"
-          : `L'adversaire ${n.kind === "ban" ? "bannit…" : "choisit…"}`,
+          : `L'adversaire ${n.kind === "ban" ? "bannit" : "choisit"} une unité`,
     M = i && p.draftSel && e.pool.includes(p.draftSel);
   ((St.innerHTML = `${dBar(t ? "Terminé" : n.kind === "ban" ? "Phase de bannissement" : "Phase de sélection", `${t ? "" : `<span class="rl r${n.player}">J${n.player + 1}</span> `}${C}`, t ? '<i style="width:0"></i><b>—</b>' : '<i id="dr-bar"></i><b id="dr-left"></b>', i)}
   ${v(0)}
@@ -62598,16 +62600,6 @@ function kC() {
     placed = p.slots.filter((u) => u !== null).length,
     myName = p.hot ? "Joueur " + duoN(me) : (Ze().profile?.name ?? "Vous"),
     foeElo = Xs[p.level],
-    step = (o) => {
-      let done =
-        o === me
-          ? !mine && (me === 0 || st.shown === 5)
-          : me === 1
-            ? mine || st.shown === 5
-            : !1;
-      let cur = !done && (mine ? o === me : o === foe);
-      return `<b class="${done ? "done" : ""} ${cur ? "cur" : ""} r${o}">J${o + 1}${done ? " ✓" : ""}</b>`;
-    },
     card = Nl
       ? bo(Nl)
       : p.trayPick !== null
@@ -62628,7 +62620,7 @@ function kC() {
   <div class="play placing">
   <div class="gbar">
     <div class="gp me"><b>${Ne(myName)}</b>${p.hot ? "" : `<i>Elo ${Ze().profile?.elo ?? 0}</i>`}</div>
-    <div class="gc"><span id="hud-turn">${st.gate ? "Placement terminé" : mine ? (p.hot ? `Joueur ${duoN(me)} place` : "À vous de placer") : "L'adversaire place…"}</span><div class="gl"><div class="plsteps">${step(0)}›${step(1)}›<b>Partie</b></div></div></div>
+    <div class="gc"><span class="dph">Phase de placement</span><span class="dturn" id="hud-turn">${st.gate ? "Placement terminé" : mine ? (p.hot ? `Joueur ${duoN(me)} place ses unités` : "À vous de placer vos unités") : "L'adversaire place ses unités"}</span></div>
     <div class="gp foe"><b>${Ne(nd())}</b>${p.hot || foeElo === void 0 ? "" : `<i>Elo ${foeElo}</i>`}</div>
     <button class="gear" data-a="pmenu" aria-label="Menu">☰</button>
     <div class="gcd ${mine ? "me" : "foe"}">${
@@ -62821,7 +62813,7 @@ function rRoster(e, N, Q, t, extra) {
     .sort((_e, pe) => Number(pe.king) - Number(_e.king))
     .map((_e) => {
       let x = extra(_e);
-      return `<button class="rchip ${xt[_e.kind].categorie} ${x.cls} ${_e.immo > 0 ? "frozen" : ""}" ${x.attr}>${nn(_e.kind, N === t ? "own" : "foe")}<span>${plShort(_e.kind)}</span>${cbRight(_e, e)}<span class="cinfo" role="button" data-a="cinfo" data-v="${_e.kind}" data-pid="${_e.id}" aria-label="Fiche">i</span></button>`;
+      return `<button class="rchip ${xt[_e.kind].categorie} ${x.cls} ${_e.immo > 0 ? "frozen" : ""}" ${x.attr}>${nn(_e.kind, N === t ? "own" : "foe")}<span>${plShort(_e.kind)}</span>${cbRight(_e, e)}<span class="cinfo" role="button" data-a="cinfo" data-v="${_e.kind}" data-pid="${_e.id}" aria-label="Fiche"></span></button>`;
     })
     .join("")}</div>`;
 }

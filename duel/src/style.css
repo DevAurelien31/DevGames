@@ -4458,33 +4458,31 @@ body {
 
 /* bouton « i » des cartes : seul moyen d'ouvrir la fiche */
 .rchip, .pc { position: relative; }
-.cinfo { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(15, 23, 42, 0.88); border: 1.5px solid #e2e8f0; color: #fff; font: italic 700 0.82rem/1 Georgia, serif; z-index: 5; cursor: pointer; }
 .cinfo::after { content: ""; position: absolute; inset: -8px; }
-.rchip .cinfo { top: 1px; right: 1px; width: 20px; height: 20px; font-size: 0.9rem; }
 
 /* cartes : « i » à gauche, statuts à droite */
 .rchip .sbL { display: none; }
 .rchip .sbR { right: 3px; top: 3px; flex-direction: column; }
-.cinfo { background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.35); color: rgba(255, 255, 255, 0.92); backdrop-filter: blur(2px); font: italic 600 0.8rem/1 Georgia, serif; box-shadow: none; }
-.rchip .cinfo { top: 3px; left: 3px; right: auto; width: 17px; height: 17px; font-size: 0.78rem; }
-.pc .cinfo { top: 4px; left: 4px; right: auto; width: 19px; height: 19px; }
 .hk { font-weight: 800; }
 .hk.atk { color: #f87171; }
 .hk.skill { color: #b78cff; }
 
-/* bouton « i » : médaillon bronze (haut-gauche en jeu et placement, à cheval en haut à droite en pick/ban) */
-.cinfo, .rchip .cinfo, .pc .cinfo { font-size: 0; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><radialGradient id='g' cx='.4' cy='.35' r='.75'><stop offset='0' stop-color='%23333a4a'/><stop offset='1' stop-color='%23131824'/></radialGradient></defs><g fill='%238d7a5c'><path d='M50 0l9 12H41zM50 100l9-12H41zM0 50l12-9v18zM100 50l-12-9v18z'/></g><circle cx='50' cy='50' r='43' fill='url(%23g)' stroke='%23a08b69' stroke-width='7'/><circle cx='50' cy='50' r='35' fill='none' stroke='%23594b37' stroke-width='3'/><g fill='%23e8e8e6'><path d='M52 19c6-2 13 0 12 6s-12 8-15 2c-1-3 0-7 3-8z'/><path d='M36 42l23-4-8 30c-1 4 1 4 7 0l2 4c-10 10-26 13-23-1l7-24h-9z'/></g></svg>") center/contain no-repeat; border: 0; border-radius: 50%; backdrop-filter: none; box-shadow: 0 1px 3px rgba(0,0,0,.55); }
-.rchip .cinfo { top: 2px; left: 2px; right: auto; width: 18px; height: 18px; }
-.pc .cinfo { top: -8px; right: -7px; left: auto; width: 25px; height: 25px; }
 /* pick/ban : même bandeau qu'au placement et en partie */
 .play .gbar .gc .dph { font-size: 0.58rem; letter-spacing: 0.08em; }
-.play .gbar .gc .dturn { font-family: inherit; font-size: 0.68rem; margin: 2px 0 0; display: block; max-width: 46vw; line-height: 1.25; }
-.play.dplay .gbar .gp b { font-size: 0.8rem; }
+.play .gbar .gc .dturn { font-family: inherit; font-size: 0.68rem; margin: 2px 0 0; display: block; max-width: 51vw; line-height: 1.25; }
+.play:is(.dplay, .placing) .gbar .gp b { font-size: 0.8rem; }
 .dturn .rl { font-size: 0.6rem; }
-.play.dplay .gbar { height: 56px; padding-top: 4px; padding-bottom: 4px; row-gap: 1px; }
-.play.dplay .gbar .gc { line-height: 1.05; }
-.play.dplay .gbar .gc .dturn { margin-top: 1px; min-height: 0; white-space: nowrap; font-size: 0.64rem; line-height: 1.1; animation: none; }
-.play.dplay .gbar .gc .dph { line-height: 1.1; }
+.play:is(.dplay, .placing) .gbar { height: 56px; padding-top: 4px; padding-bottom: 4px; row-gap: 1px; }
+.play:is(.dplay, .placing) .gbar .gc { line-height: 1.05; }
+.play:is(.dplay, .placing) .gbar .gc .dturn { margin-top: 1px; min-height: 0; white-space: nowrap; font-size: 0.64rem; line-height: 1.1; animation: none; }
+.play:is(.dplay, .placing) .gbar .gc .dph { line-height: 1.1; }
 .dturn .rl { padding-top: 0; padding-bottom: 0; }
 .play.dplay { height: auto; position: sticky; top: max(6px, env(safe-area-inset-top)); z-index: 20; background: var(--bg); border-radius: 14px; }
 .dbar { z-index: 15; }
+
+/* bouton « i » : un seul médaillon bronze, sans texte, toujours en haut à gauche */
+.cinfo { position: absolute; z-index: 5; cursor: pointer; border-radius: 50%; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><radialGradient id='g' cx='.4' cy='.35' r='.75'><stop offset='0' stop-color='%23333a4a'/><stop offset='1' stop-color='%23131824'/></radialGradient></defs><g fill='%238d7a5c'><path d='M50 0l9 12H41zM50 100l9-12H41zM0 50l12-9v18zM100 50l-12-9v18z'/></g><circle cx='50' cy='50' r='43' fill='url(%23g)' stroke='%23a08b69' stroke-width='7'/><circle cx='50' cy='50' r='35' fill='none' stroke='%23594b37' stroke-width='3'/><g fill='%23e8e8e6'><path d='M52 19c6-2 13 0 12 6s-12 8-15 2c-1-3 0-7 3-8z'/><path d='M36 42l23-4-8 30c-1 4 1 4 7 0l2 4c-10 10-26 13-23-1l7-24h-9z'/></g></svg>") center/contain no-repeat; box-shadow: 0 1px 3px rgba(0,0,0,.55); }
+.rchip .cinfo { top: 2px; left: 2px; width: 18px; height: 18px; }
+.pc .cinfo { top: -8px; left: -7px; width: 25px; height: 25px; }
+.tms .pcol { position: relative; }
+.tms .pcol .cinfo { top: -7px; left: -3px; width: 21px; height: 21px; }
