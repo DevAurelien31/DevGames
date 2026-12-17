@@ -62123,7 +62123,7 @@ function oe() {
     let e = wo;
     if (((wo = null), p.screen === "play")) (zt.play(e), eb(e));
   }
-  if (p.screen !== "play" && p.screen !== "place" && p.screen !== "welcome")
+  if (!["play", "place", "welcome", "king", "draft"].includes(p.screen))
     St.insertAdjacentHTML("afterbegin", gC());
   {
     let e = c3() || u3();
@@ -62134,14 +62134,6 @@ function oe() {
       "beforeend",
       '<button class="btn ghost netq" data-a="netquit">Quitter la partie</button>',
     );
-  if (p.screen === "draft" || p.screen === "king") {
-    let e = St.querySelector(".topbar"),
-      t = St.querySelector(".dhead");
-    if (e && t) {
-      let n = document.createElement("div");
-      ((n.className = "stk"), St.insertBefore(n, e), n.append(e, t));
-    }
-  }
 }
 function gC() {
   let e = Ze().profile;
@@ -62349,11 +62341,27 @@ function yC() {
     t = p.hot
       ? `Joueur ${duoN(p.me)}, choisissez votre Roi`
       : "Choisissez votre Roi";
-  ((St.innerHTML = `<div class="dhead pick"><div class="dph">Choix du Roi</div><div class="dturn mine"><span class="rl r${p.me}">J${p.me + 1}</span> ${t}</div><div class="dtm"><div class="dtb"><i id="dr-bar"></i></div><b id="dr-left"></b></div></div>
+  ((St.innerHTML = `${dBar("Choix du Roi", `<span class="rl r${p.me}">J${p.me + 1}</span> À vous de choisir`, '<i id="dr-bar"></i><b id="dr-left"></b>', !0)}
   <div class="pgrid4">${Nt.map((n) => `<button class="pc ${xt[n].categorie} ${e === n ? "on" : ""}" data-a="king" data-v="${n}">${nn(n, "own")}<span class="nm">${Ne(zn(n).replace(/^Le Roi /, ""))}</span><span class="cinfo" role="button" data-a="cinfo" data-v="${n}" aria-label="Fiche">i</span></button>`).join("")}</div>
   <p class="small muted fhint">Touchez le bouton « i » d’un Roi pour lire sa fiche.</p>
   <div class="dbar"><button class="btn ghost" data-a="rndking" style="margin-bottom:6px;width:100%">\uD83C\uDFB2 Roi au hasard</button><button class="btn big" data-a="kingok" ${e ? "" : "disabled"}>Choisir ${e ? Ne(zn(e)) : "ce Roi"}</button></div>${md()}`),
     Ax());
+}
+var dBarSeen = "";
+function dBar(phase, turn, timer, mine) {
+  if (dBarSeen !== p.screen) {
+    dBarSeen = p.screen;
+    requestAnimationFrame(() => window.scrollTo(0, 0));
+  }
+  let foeElo = Xs[p.level],
+    myName = p.hot ? "Joueur " + duoN(p.me) : (Ze().profile?.name ?? "Vous");
+  return `<div class="play dplay"><div class="gbar">
+    <div class="gp me"><b>${Ne(myName)}</b>${p.hot ? "" : `<i>Elo ${Ze().profile?.elo ?? 0}</i>`}</div>
+    <div class="gc"><span class="dph">${phase}</span><span class="dturn">${turn}</span></div>
+    <div class="gp foe"><b>${Ne(p.hot ? "Joueur " + duoN(1 - p.me) : nd())}</b>${p.hot || foeElo === void 0 ? "" : `<i>Elo ${foeElo}</i>`}</div>
+    <button class="gear" data-a="pmenu" aria-label="Menu">☰</button>
+    <div class="gcd ${mine ? "me" : "foe"}"><div class="gbr">${timer}</div></div>
+  </div></div>${p.menu ? wC() : ""}${p.quit ? MC() : ""}`;
 }
 var Yu = -1,
   gd = (e, t) => {
@@ -62439,7 +62447,7 @@ function SC() {
             : "À vous de choisir une unité"
           : `L'adversaire ${n.kind === "ban" ? "bannit…" : "choisit…"}`,
     M = i && p.draftSel && e.pool.includes(p.draftSel);
-  ((St.innerHTML = `<div class="dhead ${k}"><div class="dph">${t ? "Terminé" : n.kind === "ban" ? "Phase de bannissement" : "Phase de sélection"}</div><div class="dturn ${i ? "mine" : ""}">${t ? "" : `<span class="rl r${n.player}">J${n.player + 1}</span> `}${C}</div>${t ? '<div class="dtm"><div class="dtb"><i style="width:0"></i></div><b>—</b></div>' : '<div class="dtm"><div class="dtb"><i id="dr-bar"></i></div><b id="dr-left"></b></div>'}</div>
+  ((St.innerHTML = `${dBar(t ? "Terminé" : n.kind === "ban" ? "Phase de bannissement" : "Phase de sélection", `${t ? "" : `<span class="rl r${n.player}">J${n.player + 1}</span> `}${C}`, t ? '<i style="width:0"></i><b>—</b>' : '<i id="dr-bar"></i><b id="dr-left"></b>', i)}
   ${v(0)}
   <div class="bans"><span class="small muted">Bannies</span>${d}</div>
   ${v(1)}
@@ -65591,8 +65599,7 @@ St.addEventListener("click", (e) => {
         if (o) return Ii(o);
       }
       if (p.atkMode) return ((p.atkMode = !1), oe());
-      if (((p.atkMode = !0), (p.skill = !1), (p.clicked = []), r.length === 1))
-        return Ii(r[0]);
+      ((p.atkMode = !0), (p.skill = !1), (p.clicked = []), (p.tgt = null));
       return oe();
     }
     case "skill": {
