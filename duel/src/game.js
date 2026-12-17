@@ -62359,7 +62359,7 @@ function dBar(phase, turn, timer, mine) {
     myName = p.hot ? "Joueur " + duoN(p.me) : (Ze().profile?.name ?? "Vous");
   return `<div class="play dplay"><div class="gbar">
     <div class="gp me"><b>${Ne(myName)}</b>${p.hot ? "" : `<i>Elo ${Ze().profile?.elo ?? 0}</i>`}</div>
-    <div class="gc"><span class="dph">${phase}</span><span class="dturn">${turn}</span></div>
+    <div class="gc"><span class="dph">${phase}</span><span class="dturn${mine ? " blink" : ""}">${turn}</span></div>
     <div class="gp foe"><b>${Ne(p.hot ? "Joueur " + duoN(1 - p.me) : nd())}</b>${p.hot || foeElo === void 0 ? "" : `<i>Elo ${foeElo}</i>`}</div>
     <button class="gear" data-a="pmenu" aria-label="Menu">☰</button>
     <div class="gcd ${mine ? "me" : "foe"}"><div class="gbr">${timer}</div></div>
@@ -62435,7 +62435,7 @@ function SC() {
     x = Oi.filter((S) => ju === "all" || xt[S].categorie === ju)
       .map((S) => {
         let O = m(S);
-        return `<button class="pc ${xt[S].categorie} ${O} ${p.draftSel === S ? "on" : ""}" data-a="unit" data-v="${S}">${nn(S, "own")}<span class="nm">${Ne(zn(S).replace(/^(Le |La |L'|Les )?(Roi )?/, ""))}</span>${O === "banned" ? '<i class="bx">✕</i>' : O ? '<i class="tk">✓</i>' : ""}<span class="cinfo" role="button" data-a="cinfo" data-v="${S}" aria-label="Fiche"></span></button>`;
+        return `<button class="pc ${xt[S].categorie} ${O} ${p.draftSel === S ? "on" : ""}" data-a="unit" data-v="${S}">${nn(S, "own")}<span class="nm">${Ne(zn(S).replace(/^(Le |La |L'|Les )?(Roi )?/, ""))}</span>${O === "banned" ? '<i class="bx"></i>' : O ? '<i class="tk">✓</i>' : ""}<span class="cinfo" role="button" data-a="cinfo" data-v="${S}" aria-label="Fiche"></span></button>`;
       })
       .join(""),
     k = t ? "done" : n.kind,
@@ -62620,13 +62620,13 @@ function kC() {
   <div class="play placing">
   <div class="gbar">
     <div class="gp me"><b>${Ne(myName)}</b>${p.hot ? "" : `<i>Elo ${Ze().profile?.elo ?? 0}</i>`}</div>
-    <div class="gc"><span class="dph">Phase de placement</span><span class="dturn" id="hud-turn">${st.gate ? "Placement terminé" : mine ? (p.hot ? `Joueur ${duoN(me)} place ses unités` : "À vous de placer vos unités") : "L'adversaire place ses unités"}</span></div>
+    <div class="gc"><span class="dph">Phase de placement</span><span class="dturn${mine && !st.gate ? " blink" : ""}" id="hud-turn">${st.gate ? "Placement terminé" : mine ? (p.hot ? `Joueur ${duoN(me)} place ses unités` : "À vous de placer vos unités") : "L'adversaire place ses unités"}</span></div>
     <div class="gp foe"><b>${Ne(nd())}</b>${p.hot || foeElo === void 0 ? "" : `<i>Elo ${foeElo}</i>`}</div>
     <button class="gear" data-a="pmenu" aria-label="Menu">☰</button>
     <div class="gcd ${mine ? "me" : "foe"}">${
-      mine
-        ? '<div class="gbr"><i id="dr-bar"></i><b id="dr-left"></b></div>'
-        : '<div class="gbr"><i style="width:100%"></i><b>…</b></div>'
+      st.gate
+        ? '<div class="gbr"><i style="width:0"></i><b>—</b></div>'
+        : '<div class="gbr"><i id="dr-bar"></i><b id="dr-left"></b></div>'
     }</div>
   </div>
   ${roster(foe)}
@@ -62666,7 +62666,19 @@ function kC() {
   zt.set(plView(s));
   zt.attach(document.getElementById("bvhost"));
   if (mine && ready) Cx();
+  if (!mine && ready) plFoeClock();
 }
+
+// chrono affiché pendant le placement adverse (affichage seul)
+function plFoeClock() {
+  let st = p.pl;
+  if (!st || st.stage !== "foe" || !st.ok || st.gate) return;
+  st.foeAt ??= Date.now();
+  c0(Math.max(0, lx - (Date.now() - st.foeAt) / 1000), lx);
+}
+window.setInterval(() => {
+  if (p.screen === "place") plFoeClock();
+}, 250);
 
 // Fenêtre quand on essaie de placer hors de son tour.
 function plRefuse() {
@@ -63085,7 +63097,6 @@ function TC() {
   let Fe = Ze().profile,
     Me = Xs[p.level],
     Ge = Math.max(0, Dl - (Date.now() - p.tstart) / 1000),
-    dt = p.hot || e.current === t,
     ae = (N) =>
       Qe && (h === "match" || h === "tournament" || (p.hot && Qe.bo === 3))
         ? `<b class="sc ${N === 0 ? "me" : "foe"}">${Qe.w[p.hot ? duoN(N === 0 ? t : 1 - t) - 1 : N]}</b>`
@@ -63096,7 +63107,7 @@ function TC() {
     <div class="gc"><span id="hud-turn">${Ne(b)}</span><div class="gl">${ae(0)}<span id="hud-total">⏱ ${Mx(Date.now() - p.t0)}</span>${ae(1)}</div></div>
     <div class="gp foe"><b>${Ne(nd())}</b>${p.hot || Me === void 0 ? "" : `<i>Elo ${Me}</i>`}</div>
     <button class="gear" data-a="pmenu" aria-label="Menu">☰</button>
-    <div class="gcd ${e.current === t ? "me" : "foe"}"><div class="gbr"><i id="hud-bar" class="${Ge <= 10 && dt ? "warn" : ""}" style="width:${dt ? (Ge / Dl) * 100 : 100}%"></i><b id="hud-left" class="${Ge <= 10 && dt ? "warn" : ""}">${dt ? Math.ceil(Ge) + " s" : "…"}</b></div></div>
+    <div class="gcd ${e.current === t ? "me" : "foe"}"><div class="gbr"><i id="hud-bar" class="${Ge <= 10 ? "warn" : ""}" style="width:${(Ge / Dl) * 100}%"></i><b id="hud-left" class="${Ge <= 10 ? "warn" : ""}">${Math.ceil(Ge)} s</b></div></div>
   </div>`
       : "",
     ne = (N, Q) =>
@@ -66142,13 +66153,6 @@ window.setInterval(() => {
   if (!i) return;
   i.textContent = "⏱ " + Mx(Date.now() - p.t0);
   let s = Math.max(0, Dl - (Date.now() - p.tstart) / 1000);
-  if (!p.hot && n.current !== p.me) {
-    let o = document.getElementById("hud-left"),
-      l = document.getElementById("hud-bar");
-    if (o) ((o.textContent = "…"), o.classList.remove("warn"));
-    if (l) ((l.style.width = "100%"), l.classList.remove("warn"));
-    return;
-  }
   let a = document.getElementById("hud-left"),
     r = document.getElementById("hud-bar");
   if (a) a.textContent = Math.ceil(s) + " s";
