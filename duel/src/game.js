@@ -793,6 +793,12 @@ var f0 = (e, t = 16) => {
     let n = Td[e];
     return `<svg class="sti st-${e}" viewBox="0 0 24 24" width="${t}" height="${t}" fill="none" stroke="${h0(e)}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-label="${n.nom}">${n.d.map((i, s) => `<path d="${i}"${n.dash && s === 0 ? ' stroke-dasharray="3 2.2"' : ""}/>`).join("")}</svg>`;
   },
+  cbRight = (e, t) => {
+    let n = wd(e, t);
+    return n.all.length
+      ? `<span class="sbR">${n.all.map((i) => f0(i)).join("")}</span>`
+      : "";
+  },
   p0 = (e, t) => {
     let n = wd(e, t);
     return (
@@ -62595,7 +62601,7 @@ function kC() {
       return `<b class="${done ? "done" : ""} ${cur ? "cur" : ""} r${o}">J${o + 1}${done ? " ✓" : ""}</b>`;
     },
     card = Nl
-      ? `<p class="small muted">Unité adverse</p>${bo(Nl)}`
+      ? bo(Nl)
       : p.trayPick !== null
         ? bo(plTeam(me)[p.trayPick])
         : `<p class="muted">${mine ? "Faites glisser vos unités sur les cases colorées de votre rangée (ou touchez une unité puis une case)." : "L'adversaire place ses unités…"}</p>`,
@@ -62807,7 +62813,7 @@ function rRoster(e, N, Q, t, extra) {
     .sort((_e, pe) => Number(pe.king) - Number(_e.king))
     .map((_e) => {
       let x = extra(_e);
-      return `<button class="rchip ${xt[_e.kind].categorie} ${x.cls} ${_e.immo > 0 ? "frozen" : ""}" ${x.attr}>${nn(_e.kind, N === t ? "own" : "foe")}<span>${plShort(_e.kind)}</span>${cb(_e, e)}<span class="cinfo" role="button" data-a="cinfo" data-v="${_e.kind}" data-pid="${_e.id}" aria-label="Fiche">i</span></button>`;
+      return `<button class="rchip ${xt[_e.kind].categorie} ${x.cls} ${_e.immo > 0 ? "frozen" : ""}" ${x.attr}>${nn(_e.kind, N === t ? "own" : "foe")}<span>${plShort(_e.kind)}</span>${cbRight(_e, e)}<span class="cinfo" role="button" data-a="cinfo" data-v="${_e.kind}" data-pid="${_e.id}" aria-label="Fiche">i</span></button>`;
     })
     .join("")}</div>`;
 }
@@ -62932,22 +62938,6 @@ function skHint(e, a, N, clicked) {
   let st = total > 1 ? `Étape ${clicked.length + 1}/${total} : ` : "";
   return `${st}touchez ${parts.join(" ou ") || "une case en surbrillance"}.${clicked.length ? " Retouchez une case pour l'annuler." : ""}`;
 }
-// aide générale : ce qu'on peut faire avec la pièce choisie
-function actHelp(e, a, mine) {
-  if (!mine)
-    return "C'est le tour de l'adversaire. Touchez une pièce pour la voir.";
-  if (!a)
-    return "Touchez une de vos pièces pour la jouer. Le bouton « i » d'une carte ouvre sa fiche.";
-  if (a.owner !== p.me)
-    return "Pièce adverse : touchez une de vos pièces pour agir.";
-  if (a.immo === 2)
-    return "Immobilisée : elle ne peut ni se déplacer ni attaquer ce tour.";
-  let t = xt[a.kind],
-    sk = t.passif
-      ? "Compétence passive (toujours active)."
-      : `Compétence : « ${t.cible} », portée ${t.portee} (fiche : bouton « i »).`;
-  return `Case verte : se déplacer. Attaque : frapper un ennemi adjacent. ${sk}`;
-}
 function TC() {
   let e = p.s,
     t = p.me,
@@ -63001,10 +62991,12 @@ function TC() {
       : "",
     O =
       a && r && p.skill && u.length
-        ? `<div class="info"><b>${Ne(xt[a.kind].nom)} · compétence</b><p class="skhint">${Ne(skHint(e, a, _, p.clicked))}</p></div>`
+        ? `<div class="info"><b>${Ne(xt[a.kind].nom)} · <span class="hk skill">compétence</span></b><p class="skhint">${Ne(skHint(e, a, _, p.clicked))}</p></div>`
         : a && r && p.atkMode
-          ? `<div class="info"><b>${Ne(xt[a.kind].nom)} · attaque</b><p class="skhint">Touchez l'ennemi à attaquer (case rouge).</p></div>`
-          : `<div class="info"><b>${a ? Ne(xt[a.kind].nom) : "Aide"}</b>${a ? `<div class="itag"><span class="tag"><span class="kc ${xt[a.kind].categorie}">${xt[a.kind].categorie}</span> · ${xt[a.kind].passif ? "passif" : "coût " + xt[a.kind].cout}</span></div>` : ""}<p class="skhint">${Ne(actHelp(e, a, i))}</p></div>`,
+          ? `<div class="info"><b>${Ne(xt[a.kind].nom)} · <span class="hk atk">attaque</span></b><p class="skhint">Touchez l'ennemi à attaquer (case rouge).</p></div>`
+          : a
+            ? bo(a.kind)
+            : `<p class="muted">${i ? "Touchez une de vos pièces." : ""}</p>`,
     y = (N, Q) =>
       Math.max(
         Math.abs(Math.floor(N / rt) - Math.floor(Q / rt)),
