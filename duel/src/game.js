@@ -61515,9 +61515,9 @@ function Ep(e, t, n) {
   if (i === 4)
     return {
       foe: {
-        bot: "R5",
+        bot: "R9",
         name: "Gardien de la Fosse",
-        bonus: { mana: 0, hp: 1 },
+        bonus: { mana: 1, hp: 2 },
         boss: !0,
       },
       ...Vb(
@@ -61537,7 +61537,7 @@ function Ep(e, t, n) {
       foe: {
         bot: "R9",
         name: "Seigneur du Donjon",
-        bonus: { mana: 1, hp: 0 },
+        bonus: { mana: 2, hp: 2 },
         boss: !0,
       },
       ...Vb(
@@ -61546,8 +61546,8 @@ function Ep(e, t, n) {
         t,
       ),
     };
-  let s = ["R1", "R2", "R3", "", "R5", "R6", "R7"][e],
-    a = Ap(t + i * 101, n, i >= 5);
+  let s = ["R5", "R6", "R7", "", "R9", "R9", "R9"][e],
+    a = Ap(t + i * 101, n, !0);
   return {
     foe: {
       bot: s,
@@ -61560,7 +61560,7 @@ function Ep(e, t, n) {
         "Chevalier noir",
         "Archimage",
       ][e],
-      bonus: { mana: 0, hp: 0 },
+      bonus: { mana: e >= 2 ? 1 : 0, hp: e >= 4 ? 1 : 0 },
     },
     ...a,
   };
@@ -63868,7 +63868,7 @@ function BC() {
     t = e.dun.run;
   if (!t) {
     St.innerHTML = `<div class="row between"><h2>Donjon</h2>${Ki()}</div>
-    <p class="muted small">Huit combats, deux boss (4ᵉ et 8ᵉ). Vous avez 2 vies et une équipe de départ au hasard. Après certains combats, choisissez du butin : une nouvelle unité ou une relique. Donjons terminés : ${e.dun.wins}.</p>
+    <p class="muted small">Huit combats, deux boss (4ᵉ et 8ᵉ). Une seule vie, des adversaires de rang Émeraude à Challenger qui jouent avec un avantage et une équipe de départ au hasard. Après certains combats, choisissez du butin : une nouvelle unité ou une relique. Donjons terminés : ${e.dun.wins}.</p>
     <h2>Choisissez votre Roi</h2>
     <div class="grid">${Nt.map((i) => `<button class="ucard" data-a="dunstart" data-v="${i}">${nn(i, "own")}<span class="nm">${Ne(zn(i).replace(/^Le Roi /, ""))}</span></button>`).join("")}</div>`;
     return;
@@ -63882,7 +63882,7 @@ function BC() {
   let n = Ep(t.floor, t.seed, [t.king, ...t.roster]);
   St.innerHTML = `<div class="row between"><h2>Donjon</h2>${Ki()}</div>
   <div class="card"><div class="row between"><b>Combat ${t.floor + 1}/${Gu}${n.foe.boss ? " · BOSS" : ""}</b><span class="hearts">${"♥".repeat(t.lives)}</span></div>
-  <p class="small muted">${Ne(n.foe.name)} · IA ${To(n.foe.bot)}${n.foe.bonus.mana ? ` · +${n.foe.bonus.mana} mana` : ""}${n.foe.bonus.hp ? " · Roi 3 PV" : ""}</p>
+  <p class="small muted">${Ne(n.foe.name)} · IA ${To(n.foe.bot)}${n.foe.bonus.mana ? ` · +${n.foe.bonus.mana} mana` : ""}${n.foe.bonus.hp ? ` · Roi ${2 + n.foe.bonus.hp} PV` : ""}</p>
   <div class="team">${[n.king, ...n.units].map((i) => nn(i, "foe")).join("")}</div></div>
   <div class="card"><div class="small muted">Votre équipe</div><div class="team">${[t.king, ...t.roster].map((i) => nn(i, "own")).join("")}</div>
   <div class="small muted">Reliques : ${t.relics.length ? t.relics.map((i) => _o[i].name).join(", ") : "aucune"}</div></div>
@@ -65740,7 +65740,7 @@ St.addEventListener("click", (e) => {
           king: i,
           roster: r.units,
           floor: 0,
-          lives: 2,
+          lives: 1,
           relics: [],
           seed: a,
           phase: "fight",
