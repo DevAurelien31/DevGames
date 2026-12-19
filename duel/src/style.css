@@ -4501,3 +4501,164 @@ body {
 .rchip .sbR { top: 1px; right: 1px; gap: 1px; }
 .sbL img.sti, .sbR img.sti { width: 15px; height: 15px; display: block; border-radius: 0; filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)); }
 .fxic img.sti { width: 28px; height: 28px; display: block; }
+
+/* ───────── Donjon v2 ───────── */
+.dbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  font-size: 0.88rem;
+}
+.dgold {
+  color: #facc15;
+  font-weight: 700;
+}
+.dsurs {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.dsur {
+  font-style: normal;
+  font-size: 0.72rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px dashed var(--line);
+  color: var(--muted);
+}
+.dsur.on {
+  border: 1px solid #38bdf8;
+  color: #7dd3fc;
+  background: color-mix(in srgb, #38bdf8 14%, transparent);
+}
+.dmap {
+  position: relative;
+  margin: 10px 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.dmap svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.dmap line {
+  stroke: var(--line);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.dmap line.go {
+  stroke: #7dd3fc;
+}
+.dmap line.used {
+  stroke: #64748b;
+}
+.dn {
+  --c: #64748b;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 2px solid var(--c);
+  background: color-mix(in srgb, var(--c) 22%, var(--surface));
+  color: var(--ink);
+  font-size: 1.15rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  opacity: 0.55;
+}
+.dn.combat { --c: #ef4444; }
+.dn.elite { --c: #a855f7; }
+.dn.event { --c: #f59e0b; }
+.dn.camp { --c: #22c55e; }
+.dn.shop { --c: #eab308; }
+.dn.barracks { --c: #3b82f6; }
+.dn.chest { --c: #14b8a6; }
+.dn.puzzle { --c: #ec4899; }
+.dn.boss { --c: #dc2626; width: 58px; height: 58px; font-size: 1.5rem; opacity: 0.9; }
+.dn.unk { --c: #475569; opacity: 0.4; }
+.dn.go { opacity: 1; animation: dnpulse 2.8s ease-in-out infinite; }
+.dn.pick { box-shadow: 0 0 0 3px #fff; opacity: 1; }
+.dn.cur { box-shadow: 0 0 0 3px #7dd3fc; opacity: 1; }
+.dn.done { opacity: 0.35; filter: grayscale(0.6); }
+.dn.mini {
+  position: static;
+  transform: none;
+  width: 20px;
+  height: 20px;
+  font-size: 0.7rem;
+  font-style: normal;
+  display: inline-grid;
+  margin-right: 4px;
+  opacity: 0.9;
+}
+@keyframes dnpulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 0%, transparent); }
+  50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 35%, transparent); }
+}
+.dlegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 10px;
+}
+.dlegend span {
+  display: inline-flex;
+  align-items: center;
+}
+.dinfo {
+  margin-bottom: 8px;
+}
+.dchip {
+  background: none;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  padding: 2px;
+  display: inline-block;
+}
+button.dchip.sel {
+  border-color: #7dd3fc;
+}
+.dchip.empty {
+  border: 1px dashed var(--line);
+  color: var(--muted);
+  font-size: 0.72rem;
+  min-width: 44px;
+  min-height: 52px;
+  display: inline-grid;
+  place-items: center;
+}
+.dteam {
+  margin: 8px 0;
+}
+.dwarn {
+  border-color: #38bdf8;
+}
+.rar {
+  font-style: normal;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+.rar.uncommon { color: #60a5fa; }
+.rar.rare { color: #f59e0b; }
+.opt.off, .btn.off { opacity: 0.45; }
+.dinfo.stick {
+  position: sticky;
+  bottom: 8px;
+  z-index: 5;
+  box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.45);
+  border-color: #7dd3fc;
+}

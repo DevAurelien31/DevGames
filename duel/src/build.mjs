@@ -8,6 +8,7 @@ const at = (p) => fileURLToPath(new URL(p, import.meta.url));
 const read = (p) => readFileSync(at(p), 'utf8');
 
 const page = read('template.html').replace(/\{\{([\w.-]+)\}\}/g, (_, name) => {
+  if (name.endsWith('.json')) return JSON.stringify(JSON.parse(readFileSync(at('../data/' + name), 'utf8')));
   const loader = name.endsWith('.css') ? 'css' : 'js';
   const { code } = transformSync(read(name), { loader, minify: true, charset: 'utf8', legalComments: 'inline' });
   return code.trim().replace(/<\/(script|style)/gi, '<\\/$1');

@@ -57512,7 +57512,7 @@ function Eu(e, t, n) {
   for (let s of [0, 1]) {
     let a = s === 0 ? 0 : 7,
       r = [e[s], ...t[s]];
-    if (r.length !== 5 || new Set(n[s]).size !== 5)
+    if (r.length < 3 || r.length > 6 || n[s].length !== r.length || new Set(n[s]).size !== r.length)
       throw Error("équipe ou placement invalide");
     r.forEach((o, l) => i.push({ owner: s, kind: o, idx: a * rt + n[s][l] }));
   }
@@ -58312,14 +58312,14 @@ function Yh(e, t, n) {
   return Nt[Nt.length - 1];
 }
 var WE = { depth: 1, beam: 0, noise: 4 },
-  Vv = (e) => e.shuffle([0, 1, 2, 3, 4, 5]).slice(0, 5);
-function qE(e) {
+  Vv = (e, k = 5) => e.shuffle([0, 1, 2, 3, 4, 5]).slice(0, k);
+function qE(e, k = 5) {
   let t = e.next() < 0.5 ? 2 : 3,
     n = e.next() < 0.5 ? 0 : 5;
   return [
     t,
     ...e.shuffle([0, 1, 2, 3, 4, 5].filter((i) => i !== t && i !== n)),
-  ];
+  ].slice(0, k);
 }
 function XE(e, t, n, i, s) {
   let a = Eu(e, t, n),
@@ -58329,12 +58329,14 @@ function XE(e, t, n, i, s) {
 }
 function jh(e, t, n, i, s = 8, a = 3, r, o = !1) {
   let l = [],
-    c = -1;
+    c = -1,
+    ka = 1 + t[n].length,
+    kb = 1 + t[1 - n].length;
   for (let u = 0; u < s; u++) {
-    let d = o && u % 2 === 0 ? qE(i) : Vv(i),
+    let d = o && u % 2 === 0 ? qE(i, ka) : Vv(i, ka),
       f = 0;
     for (let h = 0; h < a; h++) {
-      let v = r ?? Vv(i);
+      let v = r ?? Vv(i, kb);
       f += XE(e, t, n === 0 ? [d, v] : [v, d], n, i);
     }
     if (((f += i.next() * 0.01), f > c)) ((c = f), (l = d));
@@ -58509,7 +58511,7 @@ var Ru = {
     roi_economiste: 0.486,
     roi_stratege: 0.364,
   };
-var Qh = (e) => e.shuffle([0, 1, 2, 3, 4, 5]).slice(0, 5);
+var Qh = (e, k = 5) => e.shuffle([0, 1, 2, 3, 4, 5]).slice(0, k);
 class Kv {
   name = "L0-aleatoire";
   chooseKing(e) {
@@ -58519,7 +58521,7 @@ class Kv {
     return n.pick(e.pool);
   }
   place(e, t, n, i) {
-    return Qh(i);
+    return Qh(i, 1 + t[n].length);
   }
   act(e, t) {
     return t.pick($t(e));
@@ -58610,7 +58612,7 @@ class ds {
     return i;
   }
   place(e, t, n, i, s) {
-    if (!this.smart) return Qh(i);
+    if (!this.smart) return Qh(i, 1 + t[n].length);
     return jh(
       e,
       t,
@@ -58654,7 +58656,7 @@ class gi {
           .draft(e, t, n);
   }
   place(e, t, n, i, s) {
-    if (!this.smart) return Qh(i);
+    if (!this.smart) return Qh(i, 1 + t[n].length);
     return jh(
       e,
       t,
@@ -61479,113 +61481,6 @@ async function Mp(e, t) {
     return !1;
   }
 }
-function Ap(e, t, n) {
-  let i = new fs(e * 31 + 7),
-    s = Nt.filter((l) => !t.includes(l)),
-    a = n ? [...s].sort((l, c) => Tl[c] - Tl[l])[i.int(2)] : i.pick(s),
-    o = Oi.filter((l) => !t.includes(l)).map((l) => ({
-      u: l,
-      v: (Ru[l] ?? 0.5) * (n ? 1 : 0) + i.next() * (n ? 0.12 : 1),
-    }));
-  return (
-    o.sort((l, c) => c.v - l.v),
-    { king: a, units: o.slice(0, 4).map((l) => l.u) }
-  );
-}
-function Wb(e, t = []) {
-  return Ap(e, t, !1);
-}
-var Gu = 8,
-  _o = {
-    reserve: {
-      name: "Réserve de mana",
-      desc: "+2 mana au premier tour.",
-      mana: 2,
-    },
-    cuirasse: { name: "Cuirasse", desc: "Votre Roi a 3 PV.", hp: 1 },
-    jeton: {
-      name: "Jeton d'or",
-      desc: "Un jeton +1 mana de plus (même premier joueur).",
-      token: 1,
-    },
-    elixir: { name: "Élixir", desc: "+1 mana au premier tour.", mana: 1 },
-  };
-function Ep(e, t, n) {
-  let i = e + 1;
-  if (i === 4)
-    return {
-      foe: {
-        bot: "R9",
-        name: "Gardien de la Fosse",
-        bonus: { mana: 1, hp: 2 },
-        boss: !0,
-      },
-      ...Vb(
-        [
-          "roi_cataclysmique",
-          "mur_de_glace",
-          "aimant",
-          "provocateur",
-          "gardien_du_roi",
-        ],
-        n,
-        t,
-      ),
-    };
-  if (i === 8)
-    return {
-      foe: {
-        bot: "R9",
-        name: "Seigneur du Donjon",
-        bonus: { mana: 2, hp: 2 },
-        boss: !0,
-      },
-      ...Vb(
-        ["roi_economiste", "mage_chaine", "chargeur", "sauteur", "seisme"],
-        n,
-        t,
-      ),
-    };
-  let s = ["R5", "R6", "R7", "", "R9", "R9", "R9"][e],
-    a = Ap(t + i * 101, n, !0);
-  return {
-    foe: {
-      bot: s,
-      name: [
-        "Rôdeur",
-        "Pilleur",
-        "Duelliste",
-        "",
-        "Sentinelle",
-        "Chevalier noir",
-        "Archimage",
-      ][e],
-      bonus: { mana: e >= 2 ? 1 : 0, hp: e >= 4 ? 1 : 0 },
-    },
-    ...a,
-  };
-}
-function Vb(e, t, n) {
-  let i = Nt.includes(e[0]) && !t.includes(e[0]) ? e[0] : Ap(n, t, !0).king,
-    s = e.slice(1).filter((a) => !t.includes(a));
-  if (s.length < 4)
-    s = s.concat(
-      Oi.filter((a) => !t.includes(a) && !s.includes(a)).slice(0, 4 - s.length),
-    );
-  return { king: i, units: s };
-}
-function qb(e, t, n, i) {
-  let s = new fs(e * 13 + 3);
-  if (n === "relic")
-    return s
-      .shuffle(
-        Object.keys(_o).filter(
-          (a) => a !== "cuirasse" || !i.includes("cuirasse"),
-        ),
-      )
-      .slice(0, 3);
-  return s.shuffle(Oi.filter((a) => !t.includes(a))).slice(0, 3);
-}
 var g5 = [
     { name: "Apprenti Lior", bot: "R1", tag: Ln[1].name },
     { name: "Marchande Sela", bot: "R2", tag: Ln[2].name },
@@ -62006,7 +61901,7 @@ var Zu = Ln.map((e, t) => ({
     name: "Passif",
     chooseKing: () => Nt[0],
     draft: (e) => e.pool[0],
-    place: () => [0, 1, 2, 3, 4],
+    place: (e, t, n) => [0, 1, 2, 3, 4].slice(0, 1 + t[n].length),
     act: (e) => {
       let t = $t(e);
       return t.find((n) => n.t === "end") ?? t[0];
@@ -62175,8 +62070,6 @@ function vC() {
       return IC();
     case "dun":
       return BC();
-    case "dunreward":
-      return xx();
     case "tour":
       return FC();
     case "daily":
@@ -62265,7 +62158,7 @@ function xC() {
   <div class="mtiles hub">
     ${ji("mode", "r3", "#dc2626", "match", "Match classé", "Contre l’IA · Bo3 · Elo")}
     ${ji("mode", "f", "#0d9488", "match", "Match amical", "Non classé · toutes options")}
-    ${ji("dun", "", "#7c3aed", "dun", "Donjon", `${e.dun.wins} victoire${e.dun.wins > 1 ? "s" : ""} · 2 boss`)}
+    ${ji("dun", "", "#7c3aed", "dun", "Donjon", e.dun.run && e.dun.run.v === 2 ? `Run en cours · acte ${e.dun.run.act}` : `La Fosse · meilleure run ${e.dun.best} salle${e.dun.best > 1 ? "s" : ""}`)}
     ${ji("puzlist", "", "#d97706", "puzlist", "Énigmes", `${Bl()}/${Cn.length} · du jour ${t === void 0 ? "à faire" : t ? "✓" : "✗"}`, t === void 0 ? '<i class="nb"></i>' : "")}
     ${ji("tour", "", "#2563eb", "tour", "Tournoi", "Élimination directe")}
     ${ji("duo", "", "#db2777", "duo", "Duo", "À deux, un appareil")}
@@ -62472,13 +62365,16 @@ var Nl = null;
 var plShort = (e) => Ne(xt[e].nom.replace(/^(Le |La |L'|Les )?(Roi )?/, ""));
 var plRow = () => (p.me === 0 ? 0 : 7) * 6;
 var plTeam = (owner) => [p.kings[owner], ...p.d.picks[owner]];
+// équipes de taille variable (donjon) : nombre de pièces d'un camp et rang de sa première pièce
+var plN = (owner) => plTeam(owner).length;
+var plOff = (owner) => (owner === 0 ? 0 : plN(0));
 
 function plStart() {
   // vs IA ou en ligne : J1 place d'abord. En duo, chacun place à son tour sur le même appareil.
   let stage = p.hot || p.me === 0 ? "mine" : "foe";
   p.pl = {
     stage,
-    shown: p.hot && p.me === 1 ? 5 : 0,
+    shown: p.hot && p.me === 1 ? 9 : 0,
     msg: "",
     hover: -1,
     ok: !1,
@@ -62526,10 +62422,13 @@ function plReveal() {
       )
         return;
       if (!st.ok) return void bi(step, 300);
-      if (st.shown < 5) {
+      if (st.shown < plN(pn())) {
         st.shown++;
         oe();
-        return void bi(step, st.shown < 5 ? 600 + Math.random() * 700 : 1100);
+        return void bi(
+          step,
+          st.shown < plN(pn()) ? 600 + Math.random() * 700 : 1100,
+        );
       }
       if (game.me === 1) {
         st.stage = "mine";
@@ -62544,7 +62443,7 @@ function plState() {
   let mine = So(),
     foe = p.aiPlace ?? [],
     cols = [0, 1].map((o) =>
-      [0, 1, 2, 3, 4].map((l) =>
+      Array.from({ length: plN(o) }, (_, l) =>
         o === p.me ? mine[l] : l < p.pl.shown ? foe[l] : void 0,
       ),
     ),
@@ -62562,7 +62461,7 @@ function plState() {
     );
   let s = mi(list);
   s.pieces.forEach((pc, n) => {
-    if (cols[pc.owner][n % 5] === void 0) {
+    if (cols[pc.owner][n - plOff(pc.owner)] === void 0) {
       s.occ[pc.idx] = -1;
       pc.idx = -1;
     }
@@ -62573,7 +62472,7 @@ function plState() {
 
 function plView(s) {
   let free = new Set(),
-    sel = p.trayPick === null ? null : s.pieces[p.me * 5 + p.trayPick],
+    sel = p.trayPick === null ? null : s.pieces[plOff(p.me) + p.trayPick],
     pick = [];
   if (p.pl.stage === "mine") {
     for (let c = 0; c < 6; c++)
@@ -62614,7 +62513,7 @@ function kC() {
         : `<p class="muted">${mine ? "Faites glisser vos unités sur les cases colorées de votre rangée (ou touchez une unité puis une case)." : "L'adversaire place ses unités…"}</p>`,
     roster = (o) =>
       rRoster(s, o, o === me ? "me" : "foe", me, (pc) => {
-        let l = pc.id % 5,
+        let l = pc.id - plOff(pc.owner),
           sel = o === me && p.trayPick === l;
         return {
           cls: `${sel ? "sel" : ""} ${pc.idx >= 0 ? "onboard" : ""}`,
@@ -62641,9 +62540,9 @@ function kC() {
   ${roster(me)}
   <div class="card infoc">${card}</div>
   <div class="row wrap">
-    <span class="muted small grow stat">Placées ${placed}/5</span>
+    <span class="muted small grow stat">Placées ${placed}/${plN(me)}</span>
     ${mine ? '<button class="btn ghost" data-a="randplace">🎲 Au hasard</button>' : ""}
-    <button class="btn${mine && placed === 5 ? "" : " off"}" data-a="placeok">${mine ? "Valider" : "En attente…"}</button>
+    <button class="btn${mine && placed === plN(me) ? "" : " off"}" data-a="placeok">${mine ? "Valider" : "En attente…"}</button>
   </div>
   </div>
   ${
@@ -62684,8 +62583,8 @@ function plFoeClock() {
   let left = Math.max(0, lx - (Date.now() - st.foeAt) / 1000);
   c0(left, lx);
   if (left <= 0 && !tt && !p.hot) {
-    p.aiPlace ??= p.rng.shuffle([0, 1, 2, 3, 4, 5]).slice(0, 5);
-    st.shown = 5;
+    p.aiPlace ??= p.rng.shuffle([0, 1, 2, 3, 4, 5]).slice(0, plN(foe));
+    st.shown = 9;
     if (p.me === 1) ((st.stage = "mine"), oe());
     else vx();
   }
@@ -63558,35 +63457,18 @@ function VlNow() {
       let s = t.key;
       if (n.daily[s] !== 1) n.daily[s] = i ? 1 : 0;
     }
-    if (t.kind === "dungeon" && n.dun.run) {
-      let s = n.dun.run;
-      if (i)
-        if ((s.floor++, s.floor >= Gu))
-          ((s.won = !0),
-            n.dun.wins++,
-            (n.dun.best = Gu),
-            (p.flash = "Donjon terminé !"));
-        else
-          ((s.phase = "reward"),
-            (s.offerKind = (s.floor - 1) % 2 === 0 ? "unit" : "relic"),
-            (s.seed = (s.seed * 7 + 13) >>> 0),
-            (s.offers = qb(
-              s.seed,
-              [s.king, ...s.roster],
-              s.offerKind,
-              s.relics,
-            )),
-            (p.flash = "Butin à choisir."));
-      else if (
-        (s.lives--,
-        (n.dun.best = Math.max(n.dun.best, s.floor)),
-        (p.flash =
-          s.lives > 0
-            ? `Une vie perdue : il en reste ${s.lives}.`
-            : "Plus de vies : le donjon est perdu."),
-        s.lives <= 0)
-      )
-        n.dun.run = null;
+    if (t.kind === "dungeon" && n.dun.run && DunE) {
+      let s = n.dun.run,
+        r = DunE.fightResult(s, i);
+      if (!r.error) {
+        n.dun.best = Math.max(n.dun.best, s.visited.length);
+        if (s.phase === "won") {
+          n.dun.wins++;
+          p.flash = "Le Seigneur du Donjon est vaincu !";
+        } else if (s.phase === "over") p.flash = "Plus de Sursis : la run est terminée.";
+        else if (i) p.flash = `Victoire : +${s.log.filter((l) => l.t === "win").pop()?.gold ?? 0} or.`;
+        else p.flash = "Défaite, mais un Sursis vous permet de rejouer ce combat.";
+      }
     }
     if (t.kind === "tournament" && n.tour.run && !n.tour.run.done && Qe) {
       let s = n.tour.run;
@@ -63853,76 +63735,215 @@ function OC(e, t, n, i, s) {
     plStart(),
     oe());
 }
-function DC(e) {
-  let t = { mana: 0, hp: 0, token: 0 };
-  for (let n of e) {
-    let i = _o[n];
-    ((t.mana += i.mana ?? 0),
-      (t.hp += i.hp ?? 0),
-      (t.token = (t.token ?? 0) + (i.token ?? 0)));
+// ───────────── Donjon (v2) : l'interface ; la logique est dans dungeon.js ─────────────
+var DunE = globalThis.DunEngine ? globalThis.DunEngine.create(globalThis.DUNGEON_DATA) : null;
+var dunRun = () => {
+  let r = Ze().dun.run;
+  if (r && (!DunE || r.v !== DunE.VERSION)) {
+    Ze().dun.run = null;
+    wn();
+    return null;
   }
-  return t;
+  return r;
+};
+// applique une action du moteur, affiche l'erreur éventuelle, sauvegarde et redessine
+function dunDo(fn) {
+  let run = dunRun();
+  if (!run) return;
+  let r = fn(run);
+  if (r && r.error) return Ao(r.error);
+  p.pick = null;
+  p.dunSel = null;
+  wn();
+  oe();
+}
+function dunStartCombat() {
+  let run = dunRun();
+  if (!run) return;
+  let f = DunE.fightSetup(run);
+  if (f.error) return Ao(f.error);
+  wn();
+  OC(
+    { kind: "dungeon", foeName: f.foe.name, hb: { mana: f.foe.mana, hp: f.foe.pv - 2, token: 0 }, hh: { mana: 0, hp: 0, token: 0 }, idx: run.visited.length },
+    f.me,
+    f.foe.bot,
+    { king: run.king, units: f.own },
+    { king: f.foe.king, units: f.foe.units },
+  );
+}
+var dunNm = (u) => Ne(zn(u).replace(/^Le Roi /, ""));
+function dunBar(run) {
+  let sc = DunE.data.scenarios[run.scenario],
+    act = sc.acts[run.act - 1],
+    max = run.reprieveMax,
+    chips = [];
+  for (let i = 0; i < max; i++)
+    chips.push(run.reprieves[i] ? '<i class="dsur on" title="Sursis">⟳ Rejeu</i>' : '<i class="dsur" title="Emplacement de Sursis libre">—</i>');
+  return `<div class="row between"><h2>${Ne(sc.name)}</h2>${Ki()}</div>
+  <div class="dbar"><span>Acte ${run.act} · <b>${Ne(act.name)}</b></span><span class="dgold">◆ ${run.gold} or</span><span class="dsurs">Sursis ${chips.join("")}</span></div>`;
+}
+function dunTeam(run, edit) {
+  let one = (u, side) => (edit ? `<button class="dchip ${p.dunSel === u ? "sel" : ""}" data-a="dunsel" data-v="${u}" data-side="${side}">${nn(u, "own")}</button>` : `<span class="dchip">${nn(u, "own")}</span>`),
+    max = DunE.data.economy;
+  let bench = run.bench.map((u) => one(u, "bench"));
+  while (bench.length < max.benchMax) bench.push('<span class="dchip empty">banc</span>');
+  return `<div class="card dteam"><div class="small muted">Équipe · Roi + ${run.team.length}/${max.teamMax} unités</div>
+  <div class="team"><span class="dchip king">${nn(run.king, "own")}</span>${run.team.map((u) => one(u, "team")).join("")}</div>
+  <div class="small muted">Banc</div><div class="team">${bench.join("")}</div></div>`;
+}
+function dunReshuffle(run, barracks) {
+  let u = p.dunSel,
+    inTeam = u && run.team.includes(u),
+    inBench = u && run.bench.includes(u),
+    E = DunE.data.economy,
+    btns = "";
+  if (inTeam) btns += `<button class="btn ghost" data-a="dunbench" ${run.team.length <= E.startUnits || run.bench.length >= E.benchMax ? "disabled" : ""}>→ Banc</button>`;
+  if (inBench) btns += `<button class="btn ghost" data-a="dunteam" ${run.team.length >= E.teamMax ? "disabled" : ""}>→ Équipe</button>`;
+  if (barracks && u) btns += `<button class="btn ghost" data-a="dundismiss">Congédier (+${E.sellUnitGold} or)</button>`;
+  return `${dunTeam(run, true)}<p class="muted small">${u ? "Touchez une unité de l'autre groupe pour l'échanger, ou utilisez les boutons." : "Touchez une unité pour la déplacer entre l'équipe et le banc."}</p>${btns ? `<div class="row wrap">${btns}</div>` : ""}`;
+}
+function dunOffers(run, offers, confirmLabel) {
+  let E = DunE.data.economy,
+    full = run.team.length >= E.teamMax && run.bench.length >= E.benchMax,
+    h = `<div class="seg">${offers
+      .map(
+        (n) =>
+          `<button class="opt ${p.pick === n ? "on" : ""}" data-a="off" data-v="${n}"><div class="row">${nn(n, "own")}<div><b>${Ne(zn(n))} <em class="rar ${DunE.rarityOf[n]}">${{ common: "commun", uncommon: "peu commun", rare: "rare" }[DunE.rarityOf[n]]}</em></b><span>${Ne(xt[n].effet)}</span></div></div></button>`,
+      )
+      .join("")}</div>`;
+  if (p.pick) {
+    if (full) h += `<div class="small muted">Plus de place : choisissez l'unité remplacée.</div><div class="team">${run.team.concat(run.bench).map((u) => `<button class="dchip" data-a="dunrecruit" data-v="${u}">${nn(u, "own")}</button>`).join("")}</div>`;
+    else h += `<button class="btn" data-a="dunrecruit" data-v="">${confirmLabel}</button>`;
+  }
+  return h;
+}
+var DUN_RW = { combat: "Combat", elite: "Élite", boss: "Boss", event: "Événement", camp: "Camp", shop: "Marchand", barracks: "Caserne", chest: "Coffre", puzzle: "Énigme" };
+function dunNodeInfo(run, id) {
+  let n = DunE.node(run, id),
+    r = DunE.data.rooms;
+  if (!n) return "";
+  let h = `<b>${r[n.type].icon} ${DUN_RW[n.type]}${n.veilleur ? " · Camp du Veilleur" : ""}</b>`;
+  if (n.enc) {
+    let foeName, king, units;
+    if (n.enc.boss) {
+      let b = DunE.data.bosses[n.enc.boss];
+      ((foeName = b.name), (king = b.king), (units = b.units.slice(0, 4)));
+    } else {
+      let a = DunE.data.archetypes[n.enc.arch],
+        c = Math.min(5, run.team.length + (n.type === "elite" ? 1 : 0));
+      ((foeName = a.name), (king = a.king), (units = a.units.slice(0, c)));
+    }
+    h += `<p class="small muted">${Ne(foeName)} · IA ${To(n.enc.ia)}${n.enc.mana ? ` · +${n.enc.mana} mana` : ""} · Roi ${n.enc.pv} PV · ${n.enc.first === 0 ? "vous jouez en premier" : "l'adversaire joue en premier"}${n.enc.gold ? ` · butin ${n.enc.gold} or` : ""}</p><div class="team">${[king, ...units].map((u) => nn(u, "foe")).join("")}</div>`;
+  } else
+    h += `<p class="small muted">${{
+      camp: "Remaniement de l'équipe, puis une action : Provisions" + (n.veilleur ? " ou Prière (un Rejeu)." : "."),
+      barracks: "Recrutez une unité, remaniez votre équipe, congédiez si besoin.",
+      shop: "Pas encore ouvert dans cette version.",
+      event: "Pas encore ouvert dans cette version.",
+      chest: "Pas encore ouvert dans cette version.",
+      puzzle: "Pas encore ouvert dans cette version.",
+    }[n.type]}</p>`;
+  return h;
+}
+function dunMap(run) {
+  let rows = run.map[run.act - 1],
+    sel = new Set(DunE.selectable(run)),
+    cur = run.pos ? DunE.node(run, run.pos) : null,
+    curRow = cur ? cur.row : 0,
+    H = 74,
+    R = rows.length,
+    y = (n) => (R - n.row) * H + H / 2,
+    x = (n) => ((n.col + 0.5) / rows[n.row - 1].length) * 100,
+    lines = "",
+    nodes = "";
+  for (let row of rows)
+    for (let n of row) {
+      for (let id of n.links) {
+        let m = DunE.node(run, id),
+          used = run.visited.includes(n.id) && run.visited.includes(m.id);
+        lines += `<line class="${used ? "used" : sel.has(m.id) && n.id === run.pos ? "go" : ""}" x1="${x(n)}" y1="${y(n)}" x2="${x(m)}" y2="${y(m)}"/>`;
+      }
+      let vis = n.type === "boss" || n.row <= curRow + DunE.data.map.visibleRows || run.visited.includes(n.id),
+        t = vis ? n.type : "unk",
+        pick = p.dunNode === n.id;
+      nodes += `<button class="dn ${t}${sel.has(n.id) ? " go" : ""}${n.id === run.pos ? " cur" : ""}${run.visited.includes(n.id) ? " done" : ""}${pick ? " pick" : ""}" style="left:${x(n)}%;top:${y(n)}px" data-a="dunnode" data-v="${n.id}" ${sel.has(n.id) || vis ? "" : "disabled"}>${vis ? DunE.data.rooms[n.type].icon : "?"}</button>`;
+    }
+  return `<div class="dmap" style="height:${R * H}px"><svg viewBox="0 0 100 ${R * H}" preserveAspectRatio="none">${lines}</svg>${nodes}</div>`;
 }
 function BC() {
-  let e = Ze(),
-    t = e.dun.run;
-  if (!t) {
+  let save = Ze(),
+    run = dunRun();
+  if (!DunE) {
+    St.innerHTML = `<div class="row between"><h2>Donjon</h2>${Ki()}</div><p class="muted">Le donjon n'est pas disponible dans cette version.</p>`;
+    return;
+  }
+  if (!run) {
     St.innerHTML = `<div class="row between"><h2>Donjon</h2>${Ki()}</div>
-    <p class="muted small">Huit combats, deux boss (4ᵉ et 8ᵉ). Une seule vie, des adversaires de rang Émeraude à Challenger qui jouent avec un avantage et une équipe de départ au hasard. Après certains combats, choisissez du butin : une nouvelle unité ou une relique. Donjons terminés : ${e.dun.wins}.</p>
+    <div class="card"><b>La Fosse</b><p class="small muted">${Ne(DunE.data.scenarios.fosse.tagline)}</p>
+    <p class="small muted">Trois actes, une quinzaine de combats, une carte à choisir salle après salle. Vous partez avec votre Roi et deux unités, 40 or et aucun Sursis. Seul le Roi peut mourir : une défaite met fin à la run, sauf si vous portez un Sursis (Rejeu). Les adversaires jouent du niveau Émeraude à Challenger, avec de l'avance. Presque personne n'arrive au bout.</p>
+    <p class="small muted">Meilleure run : ${save.dun.best} salle${save.dun.best > 1 ? "s" : ""} · Victoires : ${save.dun.wins}</p></div>
     <h2>Choisissez votre Roi</h2>
-    <div class="grid">${Nt.map((i) => `<button class="ucard" data-a="dunstart" data-v="${i}">${nn(i, "own")}<span class="nm">${Ne(zn(i).replace(/^Le Roi /, ""))}</span></button>`).join("")}</div>`;
+    <div class="grid">${Nt.map((i) => `<button class="ucard" data-a="dunstart" data-v="${i}">${nn(i, "own")}<span class="nm">${dunNm(i)}</span></button>`).join("")}</div>`;
     return;
   }
-  if (t.won) {
-    St.innerHTML =
-      '<div class="hero"><h1>Donjon terminé !</h1><p class="muted">Le Seigneur du Donjon est vaincu.</p></div><button class="btn" data-a="dunquit">Retour</button>';
+  let ph = run.phase,
+    body = "";
+  if (p.dunQuit) {
+    St.innerHTML = `${dunBar(run)}<div class="card"><h2>Abandonner la run ?</h2><p class="muted">Toute la progression est perdue.</p><div class="row wrap"><button class="btn" data-a="dunquit">Oui, abandonner</button><button class="btn ghost" data-a="dunquitno">Continuer</button></div></div>`;
     return;
   }
-  if (t.phase === "reward") return xx();
-  let n = Ep(t.floor, t.seed, [t.king, ...t.roster]);
-  St.innerHTML = `<div class="row between"><h2>Donjon</h2>${Ki()}</div>
-  <div class="card"><div class="row between"><b>Combat ${t.floor + 1}/${Gu}${n.foe.boss ? " · BOSS" : ""}</b><span class="hearts">${"♥".repeat(t.lives)}</span></div>
-  <p class="small muted">${Ne(n.foe.name)} · IA ${To(n.foe.bot)}${n.foe.bonus.mana ? ` · +${n.foe.bonus.mana} mana` : ""}${n.foe.bonus.hp ? ` · Roi ${2 + n.foe.bonus.hp} PV` : ""}</p>
-  <div class="team">${[n.king, ...n.units].map((i) => nn(i, "foe")).join("")}</div></div>
-  <div class="card"><div class="small muted">Votre équipe</div><div class="team">${[t.king, ...t.roster].map((i) => nn(i, "own")).join("")}</div>
-  <div class="small muted">Reliques : ${t.relics.length ? t.relics.map((i) => _o[i].name).join(", ") : "aucune"}</div></div>
-  <button class="btn" data-a="dunfight">Combattre</button><button class="btn ghost" data-a="dunquit">Abandonner le donjon</button>`;
-}
-function xx() {
-  let e = Ze().dun.run,
-    t = e.offerKind === "unit";
-  St.innerHTML = `<h2>Butin</h2>
-  <p class="muted small">${t ? "Choisissez une unité, puis celle de votre équipe qu'elle remplace." : "Choisissez une relique : elle vous suit jusqu'à la fin."}</p>
-  <div class="seg">${e.offers.map((n) => (t ? `<button class="opt ${p.pick === n ? "on" : ""}" data-a="off" data-v="${n}"><div class="row">${nn(n, "own")}<div><b>${Ne(zn(n))}</b><span>${Ne(xt[n].effet)}</span></div></div></button>` : `<button class="opt" data-a="relic" data-v="${n}"><b>${_o[n].name}</b><span>${_o[n].desc}</span></button>`)).join("")}</div>
-  ${t && p.pick ? `<div class="small muted">Remplace :</div><div class="team">${e.roster.map((n) => `<button style="background:none;border:0;padding:2px" data-a="swap" data-v="${n}">${nn(n, "own")}</button>`).join("")}</div>` : ""}
-  <button class="btn ghost" data-a="skipreward">Passer</button>`;
-}
-function Op() {
-  let e = Ze().dun.run;
-  ((e.phase = "fight"),
-    (e.offers = []),
-    (p.pick = null),
-    (p.screen = "dun"),
-    wn(),
-    oe());
-}
-function NC() {
-  let e = Ze().dun.run,
-    t = [e.king, ...e.roster],
-    n = Ep(e.floor, e.seed, t);
-  OC(
-    {
-      kind: "dungeon",
-      foeName: n.foe.name,
-      hb: n.foe.bonus,
-      hh: DC(e.relics),
-      idx: e.floor,
-    },
-    e.floor % 2 ? 1 : 0,
-    n.foe.bot,
-    { king: e.king, units: e.roster },
-    { king: n.king, units: n.units },
-  );
+  if (ph === "draft") {
+    let sel = p.dunDraft ?? [];
+    body = `<h2>Votre équipe de départ</h2><p class="muted small">Choisissez ${DunE.data.economy.startUnits} unités parmi ${run.draft.offers.length}. Vous en recruterez d'autres en route : il faut vite arriver à quatre.</p>
+    <div class="seg">${run.draft.offers.map((u) => `<button class="opt ${sel.includes(u) ? "on" : ""}" data-a="dundrafttoggle" data-v="${u}"><div class="row">${nn(u, "own")}<div><b>${Ne(zn(u))} <em class="rar ${DunE.rarityOf[u]}">${{ common: "commun", uncommon: "peu commun" }[DunE.rarityOf[u]] ?? ""}</em></b><span>${Ne(xt[u].effet)}</span></div></div></button>`).join("")}</div>
+    <button class="btn ${sel.length === DunE.data.economy.startUnits ? "" : "off"}" data-a="dundraft">Valider l'équipe</button>`;
+  } else if (ph === "map") {
+    let pn2 = p.dunNode && DunE.selectable(run).includes(p.dunNode) ? p.dunNode : null;
+    body = `${pn2 ? "" : '<p class="muted small">Touchez une salle qui brille pour voir ce qui vous y attend, puis entrez. Les salles lointaines restent cachées.</p>'}
+    ${dunMap(run)}
+    ${pn2 ? `<div class="card dinfo stick">${dunNodeInfo(run, pn2)}<button class="btn" data-a="dunenter">Entrer</button></div>` : ""}
+    <div class="dlegend small muted">${["combat", "elite", "event", "camp", "shop", "barracks", "chest", "puzzle", "boss"].map((k) => `<span><i class="dn mini ${k}">${DunE.data.rooms[k].icon}</i>${DUN_RW[k]}</span>`).join("")}</div>
+    ${dunTeam(run, false)}`;
+  } else if (ph === "prefight") {
+    let f = DunE.fightSetup(run);
+    body = `<div class="card"><div class="row between"><b>${f.foe.boss ? "BOSS · " : f.kind === "elite" ? "ÉLITE · " : ""}${Ne(f.foe.name)}</b></div>
+    <p class="small muted">IA ${To(f.foe.bot)}${f.foe.mana ? ` · +${f.foe.mana} mana` : ""} · Roi ${f.foe.pv} PV · ${f.me === 0 ? "vous jouez en premier" : "l'adversaire joue en premier"}</p>
+    <div class="team">${[f.foe.king, ...f.foe.units].map((u) => nn(u, "foe")).join("")}</div></div>
+    <div class="card"><div class="small muted">Votre équipe</div><div class="team">${[run.king, ...f.own].map((u) => nn(u, "own")).join("")}</div></div>
+    ${run.retry ? '<div class="card dwarn"><b>Sursis utilisé</b><p class="small muted">Vous rejouez ce combat : même adversaire, même équipe. Vous pouvez changer votre placement.</p></div>' : ""}
+    <button class="btn" data-a="dunfight">${run.retry ? "Rejouer le combat" : "Combattre"}</button>`;
+  } else if (ph === "reward") {
+    let last = run.log.filter((l) => l.t === "win").pop();
+    body = `<div class="hero"><h1>Victoire !</h1><p class="muted">${last ? `+${last.gold} or. ` : ""}Recrutez : il vous faut ${DunE.data.economy.teamMax} unités (${run.team.length}/${DunE.data.economy.teamMax}).</p></div>
+    ${dunOffers(run, run.room.offers, "Recruter")}
+    <button class="btn ghost" data-a="dunskip">Passer (+${DunE.data.economy.skipRecruitGold} or)</button>${dunTeam(run, false)}`;
+  } else if (ph === "camp") {
+    let n = DunE.node(run, run.pos),
+      E = DunE.data.economy,
+      done = run.room.used,
+      pray = n.veilleur && !run.prayed[run.act] && run.reprieves.length < run.reprieveMax;
+    body = `<div class="card"><b>♨ ${n.veilleur ? "Camp du Veilleur" : "Camp"}</b><p class="small muted">${n.veilleur ? "Le dernier feu avant le boss de l'acte. " : ""}Remaniez votre équipe, puis choisissez une action.</p></div>
+    ${dunReshuffle(run, false)}
+    <div class="seg"><button class="opt ${done ? "off" : ""}" data-a="duncamp" data-v="provisions" ${done ? "disabled" : ""}><b>Provisions</b><span>+${E.provisionsGold} or.</span></button>
+    ${n.veilleur ? `<button class="opt ${done || !pray ? "off" : ""}" data-a="duncamp" data-v="pray" ${done || !pray ? "disabled" : ""}><b>Prière</b><span>${run.prayed[run.act] ? "Déjà faite dans cet acte." : run.reprieves.length >= run.reprieveMax ? "Vos deux emplacements de Sursis sont pleins." : "Obtenez un Rejeu : rejouez un combat perdu."}</span></button>` : ""}
+    <button class="opt off" disabled><b>Méditer</b><span>Bientôt disponible.</span></button></div>
+    <button class="btn" data-a="dunleave">Quitter le camp</button>`;
+  } else if (ph === "barracks") {
+    body = `<div class="card"><b>⚑ Caserne</b><p class="small muted">Recrutez une unité, remaniez votre équipe ou congédiez-en une.</p></div>
+    ${run.room.recruited ? '<p class="muted small">Recrutement fait pour cette caserne.</p>' : dunOffers(run, run.room.offers, "Recruter")}
+    ${dunReshuffle(run, true)}
+    <button class="btn" data-a="dunleave">Quitter la caserne</button>`;
+  } else if (ph === "placeholder") {
+    body = `<div class="card"><b>${DunE.data.rooms[run.room.type].icon} ${DUN_RW[run.room.type]}</b><p class="muted small">Cette salle n'est pas encore ouverte dans cette version : rien ne s'y passe pour l'instant.</p></div><button class="btn" data-a="dunleave">Continuer</button>`;
+  } else if (ph === "over" || ph === "won") {
+    let won = ph === "won",
+      s = run.stats;
+    body = `<div class="hero"><h1>${won ? "La Fosse est vaincue" : "La run s'arrête ici"}</h1><p class="muted">${won ? "Le Seigneur du Donjon est tombé." : `${Ne(run.result.by)} vous a vaincu à l'acte ${run.result.act}, salle ${run.result.row}.`}</p></div>
+    <div class="card"><div class="small muted">Bilan</div><p>${run.visited.length} salles franchies · ${s.wins} combat${s.wins > 1 ? "s" : ""} gagné${s.wins > 1 ? "s" : ""} · ${s.gold} or ramassé</p><div class="team">${[run.king, ...run.team, ...run.bench].map((u) => nn(u, "own")).join("")}</div></div>
+    <button class="btn" data-a="dunquit">Nouvelle run</button>`;
+  }
+  St.innerHTML = `${dunBar(run)}${body}${ph === "over" || ph === "won" ? "" : '<button class="btn ghost" data-a="dunabandon">Abandonner la run</button>'}`;
+  if (ph === "map") bi(() => document.querySelector(".dn.go")?.scrollIntoView({ block: "center" }), 60);
 }
 var At = {
     mix: "single",
@@ -65567,7 +65588,7 @@ St.addEventListener("click", (e) => {
     }
     case "randplace": {
       if (p.pl.stage !== "mine") return plRefuse();
-      let a = p.rng.shuffle([0, 1, 2, 3, 4, 5]).slice(0, 5);
+      let a = p.rng.shuffle([0, 1, 2, 3, 4, 5]).slice(0, plN(p.me));
       return (
         (p.slots = Array(6).fill(null)),
         a.forEach((r, o) => {
@@ -65583,8 +65604,8 @@ St.addEventListener("click", (e) => {
       return vx();
     case "placeok":
       if (p.pl.stage !== "mine") return plRefuse();
-      if (So().filter((a) => a !== void 0).length < 5)
-        return Ao("Placez d'abord vos 5 unités.");
+      if (So().filter((a) => a !== void 0).length < plN(p.me))
+        return Ao(`Placez d'abord vos ${plN(p.me)} unités.`);
       if (tt) return o3();
       if (p.hot && p.me === 0)
         return (
@@ -65723,54 +65744,62 @@ St.addEventListener("click", (e) => {
       return ((p.sol = o), oe());
     }
     case "dun":
-      return (
-        (p.screen =
-          s.dun.run?.phase === "reward" && !s.dun.run.won
-            ? "dunreward"
-            : "dun"),
-        (p.s = null),
-        (p.ctx = null),
-        oe()
-      );
+      return ((p.screen = "dun"), (p.s = null), (p.ctx = null), (p.dunQuit = !1), oe());
     case "dunstart": {
-      let a = (Date.now() ^ 2654435769) >>> 0,
-        r = Wb(a, [i]);
-      return (
-        (s.dun.run = {
-          king: i,
-          roster: r.units,
-          floor: 0,
-          lives: 1,
-          relics: [],
-          seed: a,
-          phase: "fight",
-          offers: [],
-          offerKind: "unit",
-          won: !1,
-        }),
-        wn(),
-        oe()
-      );
+      if (!DunE) return;
+      let a = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      ((s.dun.run = DunE.newRun(a, i)), (p.dunDraft = []), (p.dunNode = null), wn(), oe());
+      return;
     }
+    case "dundrafttoggle": {
+      let a = p.dunDraft ?? [];
+      p.dunDraft = a.includes(i) ? a.filter((r) => r !== i) : a.length < 2 ? [...a, i] : [a[1], i];
+      return oe();
+    }
+    case "dundraft":
+      if ((p.dunDraft ?? []).length !== 2) return Ao("Choisissez 2 unités.");
+      return (dunDo((a) => DunE.draftPick(a, p.dunDraft)), (p.dunDraft = []));
+    case "dunnode":
+      return ((p.dunNode = i), oe());
+    case "dunenter":
+      return (dunDo((a) => DunE.enterNode(a, p.dunNode)), (p.dunNode = null));
     case "dunfight":
-      return NC();
+      return dunStartCombat();
+    case "dunabandon":
+      return ((p.dunQuit = !0), oe());
+    case "dunquitno":
+      return ((p.dunQuit = !1), oe());
     case "dunquit":
-      return ((s.dun.run = null), wn(), Yi("dun"));
+      return ((s.dun.run = null), (p.dunQuit = !1), wn(), Yi("dun"));
     case "off":
       return ((p.pick = i), oe());
-    case "swap": {
-      let a = s.dun.run;
-      if (p.pick)
-        ((a.roster = a.roster.map((r) => (r === i ? p.pick : r))), wn(), Op());
-      return;
+    case "dunsel": {
+      let a = dunRun();
+      if (!a) return;
+      let r = p.dunSel;
+      if (r && r !== i && a.team.includes(r) !== a.team.includes(i)) {
+        let o = a.team.includes(r) ? [r, i] : [i, r];
+        return dunDo((c) => DunE.swap(c, o[0], o[1]));
+      }
+      return ((p.dunSel = r === i ? null : i), oe());
     }
-    case "relic": {
-      (s.dun.run.relics.push(i), Op());
-      return;
+    case "dunbench":
+      return dunDo((a) => DunE.toBench(a, p.dunSel));
+    case "dunteam":
+      return dunDo((a) => DunE.toTeam(a, p.dunSel));
+    case "dundismiss":
+      return dunDo((a) => DunE.dismiss(a, p.dunSel));
+    case "dunrecruit": {
+      let a = p.pick;
+      if (!a) return;
+      return dunDo((r) => (r.phase === "reward" ? DunE.rewardPick(r, a, i || void 0) : DunE.barracksRecruit(r, a, i || void 0)));
     }
-    case "skipreward":
-      Op();
-      return;
+    case "dunskip":
+      return dunDo((a) => DunE.rewardSkip(a));
+    case "duncamp":
+      return dunDo((a) => DunE.campAction(a, i));
+    case "dunleave":
+      return dunDo((a) => DunE.leaveRoom(a));
     case "tour":
       return ((p.screen = "tour"), (p.s = null), (p.ctx = null), oe());
     case "netclaim":
@@ -66043,6 +66072,11 @@ function l0() {
 }
 l0();
 window.__duel = {
+  eu: Eu,
+  vlnow: () => VlNow(),
+  get dun() {
+    return DunE;
+  },
   get bv() {
     return zt;
   },
