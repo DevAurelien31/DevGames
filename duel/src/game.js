@@ -39361,7 +39361,8 @@ function SE(e, t, n, i = () => {}) {
       return (w.set(E, Se), Se);
     },
     le = new Map(),
-    ue = new Map();
+    ue = new Map(),
+    mcm = new Map();
   function se(E) {
     let A = new Jt(),
       F = new Pt({
@@ -39443,7 +39444,8 @@ function SE(e, t, n, i = () => {}) {
           ).then(() => r.remove(W)));
     for (let P of E.walls)
       if (!le.has(Ae(P.idx))) {
-        let W = se(P.owner === be.me ? Gt[0] : Gt[1]),
+        let wc = P.owner < 0 ? 9741240 : P.owner === be.me ? Gt[0] : Gt[1],
+          W = se(wc),
           [Te, Oe] = pi(Ae(P.idx));
         (W.position.set(Te, -0.5, Oe),
           r.add(W),
@@ -39456,13 +39458,22 @@ function SE(e, t, n, i = () => {}) {
             },
             b.back,
           ),
-          T(Te, 0.2, Oe, P.owner === be.me ? Gt[0] : Gt[1], 24, 1.6, 2.2, 0.8),
-          h.flashTile(Ae(P.idx), P.owner === be.me ? Gt[0] : Gt[1]));
+          T(Te, 0.2, Oe, wc, 24, 1.6, 2.2, 0.8),
+          h.flashTile(Ae(P.idx), wc));
       }
-    let F = new Set(E.traps.map((P) => Ae(P.idx)));
+    let F = new Set(E.traps.filter((P) => !(be.hideTraps && P.by < 0)).map((P) => Ae(P.idx)));
     for (let [P, W] of ue) if (!F.has(P)) (ue.delete(P), r.remove(W));
+    let mcs = new Set((E.manaCells ?? []).map((P) => Ae(P)));
+    for (let [P, W] of mcm) if (!mcs.has(P)) (mcm.delete(P), r.remove(W));
+    for (let P of E.manaCells ?? [])
+      if (!mcm.has(Ae(P))) {
+        let W = new Ve(new di(1.02 * It, 1.02 * It), dunManaMat(q));
+        W.rotation.x = -Math.PI / 2;
+        let [Te, Oe] = pi(Ae(P));
+        (W.position.set(Te, 0.017, Oe), r.add(W), mcm.set(Ae(P), W));
+      }
     for (let P of E.traps)
-      if (!ue.has(Ae(P.idx))) {
+      if (!ue.has(Ae(P.idx)) && !(be.hideTraps && P.by < 0)) {
         let W = new Ve(
           new di(1.02 * It, 1.02 * It),
           q(E.pieces[P.by]?.owner === be.me ? Gt[0] : Gt[1]),
@@ -39728,6 +39739,8 @@ function SE(e, t, n, i = () => {}) {
       le.clear();
       for (let P of ue.values()) r.remove(P);
       ue.clear();
+      for (let P of mcm.values()) r.remove(P);
+      mcm.clear();
     }
     let V = [...new Set(A.pieces.map((P) => P.kind))].filter((P) => !Ct.has(P));
     if (V.length) {
@@ -39753,6 +39766,8 @@ function SE(e, t, n, i = () => {}) {
       le.clear();
       for (let P of ue.values()) r.remove(P);
       ue.clear();
+      for (let P of mcm.values()) r.remove(P);
+      mcm.clear();
       for (let P of A.pieces)
         if (P.idx >= 0 || E.place)
           Y.set(
@@ -39773,7 +39788,7 @@ function SE(e, t, n, i = () => {}) {
         (W.sel = E.sel === P.id ? 1 : 0),
         W.setBadges(E.place ? [] : wd(P, A).all),
         W.setGhost(P.untargetable),
-        (W.rig.root.visible = P.idx >= 0),
+        (W.rig.root.visible = P.idx >= 0 && !(E.fog && !E.place && P.owner !== E.me && !A.pieces.some((Te) => Te.owner === E.me && Te.idx >= 0 && Sn(Te.idx, P.idx) <= 3))),
         P.idx >= 0 && W.cell !== Ae(P.idx))
       )
         ((W.cell = Ae(P.idx)), W.off.set(0, 0, 0), (W.jump = 0));
@@ -56544,6 +56559,7 @@ function CE(e, t) {
     lastSkillTurn: -1,
     sprintTurn: -1,
     freeAtk: !1,
+    ghostLock: !1,
   };
 }
 function mi(e) {
@@ -56572,6 +56588,9 @@ function mi(e) {
     over: !1,
     winner: -1,
     reason: "",
+    manaCells: [],
+    firstMoves: [0, 0],
+    tide: null,
   };
   for (let a of [0, 1]) {
     let r = i[a] >= 0 ? t[i[a]].kind : "";
@@ -56604,6 +56623,7 @@ function RE(e) {
     lastSkillTurn: e.lastSkillTurn,
     sprintTurn: e.sprintTurn,
     freeAtk: e.freeAtk,
+    ghostLock: e.ghostLock,
   };
 }
 function Ut(e) {
@@ -56636,6 +56656,9 @@ function Ut(e) {
     over: e.over,
     winner: e.winner,
     reason: e.reason,
+    manaCells: e.manaCells ? e.manaCells.slice() : [],
+    firstMoves: e.firstMoves ? [e.firstMoves[0], e.firstMoves[1]] : [0, 0],
+    tide: e.tide ? { every: e.tide.every, order: e.tide.order, next: e.tide.next, todo: e.tide.todo.slice() } : null,
   };
 }
 var Vs = (e, t) => e.occ[t] === -1,
@@ -57281,6 +57304,7 @@ function Dt(e, t) {
       let i = e.pieces[t.piece],
         s = e.pieces[t.target];
       if (!i.freeAtk) Cv(e, n, 1);
+      if (i.ghostLock) ((i.ghostLock = !1), (i.untargetable = !1));
       if (((i.attacked = !0), s.king)) LE(e, s);
       else Gs(s);
       break;
@@ -57290,6 +57314,7 @@ function Dt(e, t) {
         s = xt[i.kind];
       if ((Cv(e, n, s.cout), (i.skillUsed = !0), s.once)) i.usedOnce = !0;
       if (s.cooldown) i.lastSkillTurn = e.turnNo[n];
+      if (i.ghostLock) ((i.ghostLock = !1), (i.untargetable = !1));
       Pv[i.kind].exec(e, i, t);
       break;
     }
@@ -57318,10 +57343,10 @@ function Bv(e, t) {
   for (let i of e.pieces) {
     if (i.owner !== t) continue;
     if (
-      ((i.antiImmo = !1), (i.antiCC = !1), (i.untargetable = !1), i.immo === 1)
+      ((i.antiImmo = !1), (i.antiCC = !1), (i.untargetable = !!i.ghostLock), i.immo === 1)
     )
       i.immo = 2;
-    ((i.movesLeft = t === 1 && n === 1 ? mt.p2FirstTurnMoves : 1),
+    ((i.movesLeft = (t === 1 && n === 1 ? mt.p2FirstTurnMoves : 1) + (n === 1 && e.firstMoves ? e.firstMoves[t] : 0)),
       (i.attacked = !1),
       (i.skillUsed = !1),
       (i.freeAtk = !1));
@@ -57334,11 +57359,28 @@ function Bv(e, t) {
         if (a && a.owner === t && ar(a)) a.movesLeft += 1;
       }
     }
+  if (e.tide && t === 0) {
+    let i = e.tide;
+    if (n % i.every === 0 && i.next < i.order.length) {
+      for (let s of i.order[i.next]) for (let a = 2; a <= 5; a++) i.todo.push(a * rt + s);
+      i.next++;
+    }
+    i.todo = i.todo.filter((s) => (e.occ[s] === -1 && !e.trapAt[s] ? (e.walls.push({ idx: s, owner: -1, expires: 1e9 }), (e.occ[s] = Nn), !1) : !0));
+  }
   if (((e.mana[t] += zE(e, t)), t === 0 && n === 1))
     e.mana[t] = Math.max(0, e.mana[t] - mt.j1FirstTurnPenalty);
   if (e.energy[t] > 0) ((e.mana[t] += 1), (e.energy[t] -= 1));
 }
-var zE = (e, t) => (e.kingId[t] >= 0 ? HE(e, t) : 3);
+var zE = (e, t) => (e.kingId[t] >= 0 ? HE(e, t) : 3) + dunCells(e, t);
+function dunCells(e, t) {
+  let n = 0;
+  if (e.manaCells)
+    for (let i of e.manaCells) {
+      let s = e.occ[i];
+      if (s >= 0 && s < Nn && e.pieces[s].owner === t) n++;
+    }
+  return n;
+}
 function GE(e) {
   let t = e.current;
   for (let n of e.pieces) {
@@ -57384,6 +57426,9 @@ function Nv(e) {
       over: e.over,
       winner: e.winner,
       reason: e.reason,
+      manaCells: e.manaCells,
+      firstMoves: e.firstMoves,
+      tide: e.tide,
     }),
   );
 }
@@ -62467,6 +62512,7 @@ function plState() {
     }
   });
   if (p.ctx) (Zb(s, p.me, p.ctx.hh), Zb(s, pn(), p.ctx.hb));
+  if (p.ctx?.setup) dunTerrain(s, p.ctx.setup.terrain);
   return s;
 }
 
@@ -62491,6 +62537,7 @@ function plView(s) {
     last: [],
     pick,
     token: !1,
+    hideTraps: !!dunTer()?.hiddenTraps,
   };
 }
 
@@ -63009,7 +63056,7 @@ function TC() {
   if (p.tkey !== We) ((p.tkey = We), (p.tstart = Date.now()));
   let Fe = Ze().profile,
     Me = Xs[p.level],
-    Ge = Math.max(0, Dl - (Date.now() - p.tstart) / 1000),
+    Ge = Math.max(0, dlNow(e) - (Date.now() - p.tstart) / 1000),
     ae = (N) =>
       Qe && (h === "match" || h === "tournament" || (p.hot && Qe.bo === 3))
         ? `<b class="sc ${N === 0 ? "me" : "foe"}">${Qe.w[p.hot ? duoN(N === 0 ? t : 1 - t) - 1 : N]}</b>`
@@ -63020,7 +63067,7 @@ function TC() {
     <div class="gc"><span id="hud-turn">${Ne(b)}</span><div class="gl">${ae(0)}<span id="hud-total">⏱ ${Mx(Date.now() - p.t0)}</span>${ae(1)}</div></div>
     <div class="gp foe"><b>${Ne(nd())}</b>${p.hot || Me === void 0 ? "" : `<i>Elo ${Me}</i>`}</div>
     <button class="gear" data-a="pmenu" aria-label="Menu">☰</button>
-    <div class="gcd ${e.current === t ? "me" : "foe"}"><div class="gbr"><i id="hud-bar" class="${Ge <= 10 ? "warn" : ""}" style="width:${(Ge / Dl) * 100}%"></i><b id="hud-left" class="${Ge <= 10 ? "warn" : ""}">${Math.ceil(Ge)} s</b></div></div>
+    <div class="gcd ${e.current === t ? "me" : "foe"}"><div class="gbr"><i id="hud-bar" class="${Ge <= 10 ? "warn" : ""}" style="width:${(Ge / dlNow(e)) * 100}%"></i><b id="hud-left" class="${Ge <= 10 ? "warn" : ""}">${Math.ceil(Ge)} s</b></div></div>
   </div>`
       : "",
     ne = (N, Q) =>
@@ -63076,6 +63123,8 @@ function TC() {
     last: [],
     pick: p.tgt !== null ? [p.tgt] : p.clicked,
     token: i && m,
+    fog: !!dunTer()?.fog,
+    hideTraps: !!dunTer()?.hiddenTraps,
   }),
     zt.attach(document.getElementById("bvhost")));
 }
@@ -63086,7 +63135,7 @@ var hx = () => {
       return !1;
     }
   },
-  wC = () => `<div class="overlay"><div class="card"><h2>Menu</h2>
+  wC = () => `<div class="overlay"><div class="card"><h2>Menu</h2>${p.ctx?.kind === "dungeon" ? dunTags(p.ctx.mods ?? [], p.ctx.affixes ?? []) : ""}
   <button class="btn ghost" data-a="rules">\uD83D\uDCD6 Règles</button>
   <button class="btn ghost" data-a="mute">${hx() ? "\uD83D\uDD07 Son coupé" : "\uD83D\uDD0A Son activé"}</button>
   <button class="btn ghost" data-a="quit">\uD83C\uDFF3 Abandonner</button>
@@ -63289,6 +63338,47 @@ function Zb(e, t, n) {
   if (((e.mana[t] += n.mana), (e.token[t] += n.token ?? 0), n.hp))
     e.pieces[e.kingId[t]].hp += n.hp;
 }
+// ───────────── Donjon : modificateurs de salle et affixes ─────────────
+var _dmm = null;
+function dunManaMat(q) {
+  if (_dmm) return _dmm;
+  let m = q(2282478).clone(),
+    c = document.createElement("canvas");
+  c.width = c.height = 256;
+  let x = c.getContext("2d"),
+    g = x.createRadialGradient(128, 128, 20, 128, 128, 122);
+  (g.addColorStop(0, "rgba(34,211,238,.5)"), g.addColorStop(0.7, "rgba(34,211,238,.22)"), g.addColorStop(1, "rgba(34,211,238,0)"));
+  ((x.fillStyle = g), x.beginPath(), x.arc(128, 128, 122, 0, 7), x.fill());
+  ((x.strokeStyle = "#a5f3fc"), (x.lineWidth = 8), x.beginPath(), x.arc(128, 128, 96, 0, 7), x.stroke());
+  ((x.fillStyle = "#e0fbff"), (x.font = "bold 92px sans-serif"), (x.textAlign = "center"), (x.textBaseline = "middle"), x.fillText("+1", 128, 134));
+  let t = new m.map.constructor(c);
+  return ((t.colorSpace = m.map.colorSpace), (t.needsUpdate = !0), (m.map = t), (m.needsUpdate = !0), (_dmm = m));
+}
+var dlNow = (e) => (p.ctx?.timer && e && e.current === p.me ? p.ctx.timer : Dl);
+var dunTer = () => (p.ctx?.kind === "dungeon" && p.ctx.setup?.terrain) || null;
+// terrain posé avant le combat : murs et pièges permanents, cases de mana, marée
+function dunTerrain(e, t) {
+  if (!t) return;
+  for (let n of t.walls ?? [])
+    if (e.occ[n] === -1 && !e.trapAt[n]) (e.walls.push({ idx: n, owner: -1, expires: 1e9 }), (e.occ[n] = Nn));
+  for (let n of t.traps ?? [])
+    if (e.occ[n] === -1 && !e.trapAt[n]) (e.traps.push({ idx: n, by: -1 }), (e.trapAt[n] = 1));
+  ((e.manaCells = (t.mana ?? []).slice()), (e.tide = t.tide ? { every: t.tide.every, order: t.tide.order, next: 0, todo: [] } : null));
+}
+// statuts de départ (bouclier, fantôme persévérant, immobilisation, déplacement bonus)
+function dunStatuses(e, t, n) {
+  let i = 1 - n,
+    s = e.pieces.filter((r) => r.owner === i && !r.king),
+    a = e.pieces.filter((r) => r.owner === n && !r.king),
+    o = t.foe ?? {};
+  if (o.shield) for (let r of s) r.indShield = !0;
+  for (let r of o.ghost ?? []) if (s[r]) ((s[r].untargetable = !0), (s[r].ghostLock = !0));
+  for (let r of (t.own ?? {}).immo ?? []) if (a[r]) a[r].immo = a[r].owner === e.current ? 2 : 1;
+  if (o.firstMoves) {
+    e.firstMoves[i] = o.firstMoves;
+    if (i === e.current) for (let r of e.pieces) if (r.owner === i) r.movesLeft += o.firstMoves;
+  }
+}
 function vx() {
   if (p.screen === "place" && p.pl && !p.pl.go) {
     ((p.pl.gate = !0), (p.pl.stage = "done"), (p.trayPick = null));
@@ -63306,7 +63396,7 @@ function vx() {
     t = [n, p.aiPlace ?? p.bot.place(p.kings, p.d.picks, 1, p.rng, n)];
   } else t = [p.aiPlace, So()];
   if (((p.s = Eu(p.kings, p.d.picks, t)), e))
-    (Zb(p.s, p.me, e.hh), Zb(p.s, pn(), e.hb));
+    (Zb(p.s, p.me, e.hh), Zb(p.s, pn(), e.hb), e.setup && (dunTerrain(p.s, e.setup.terrain), dunStatuses(p.s, e.setup, p.me)));
   if (!p.hot && e && ed(e.kind)) {
     let n = vd();
     for (let i of Gl()) {
@@ -63764,12 +63854,19 @@ function dunStartCombat() {
   if (f.error) return Ao(f.error);
   wn();
   OC(
-    { kind: "dungeon", foeName: f.foe.name, hb: { mana: f.foe.mana, hp: f.foe.pv - 2, token: 0 }, hh: { mana: 0, hp: 0, token: 0 }, idx: run.visited.length },
+    { kind: "dungeon", foeName: f.foe.name, hb: { mana: f.foe.mana, hp: f.foe.pv - 2, token: 0 }, hh: { mana: 0, hp: 0, token: 0 }, idx: run.visited.length, setup: f.setup, timer: f.setup.timer || 0, mods: f.mods, affixes: f.affixes },
     f.me,
     f.foe.bot,
     { king: run.king, units: f.own },
     { king: f.foe.king, units: f.foe.units },
   );
+}
+function dunTags(mods, affixes) {
+  let d = DunE.data,
+    h = "";
+  for (let m of mods) h += `<div class="dtag mod"><b>${Ne(d.modifiers[m].name)}</b><span>${Ne(d.modifiers[m].text)}</span></div>`;
+  for (let a of affixes) h += `<div class="dtag afx"><b>${Ne(d.affixes[a].name)}</b><span>${Ne(d.affixes[a].text)}</span></div>`;
+  return h ? `<div class="dtags">${h}</div>` : "";
 }
 var dunNm = (u) => Ne(zn(u).replace(/^Le Roi /, ""));
 function dunBar(run) {
@@ -63833,7 +63930,7 @@ function dunNodeInfo(run, id) {
         c = Math.min(5, run.team.length + (n.type === "elite" ? 1 : 0));
       ((foeName = a.name), (king = a.king), (units = a.units.slice(0, c)));
     }
-    h += `<p class="small muted">${Ne(foeName)} · IA ${To(n.enc.ia)}${n.enc.mana ? ` · +${n.enc.mana} mana` : ""} · Roi ${n.enc.pv} PV · ${n.enc.first === 0 ? "vous jouez en premier" : "l'adversaire joue en premier"}${n.enc.gold ? ` · butin ${n.enc.gold} or` : ""}</p><div class="team">${[king, ...units].map((u) => nn(u, "foe")).join("")}</div>`;
+    h += `<p class="small muted">${Ne(foeName)} · IA ${To(n.enc.ia)}${n.enc.mana ? ` · +${n.enc.mana} mana` : ""} · Roi ${n.enc.pv} PV · ${n.enc.first === 0 ? "vous jouez en premier" : "l'adversaire joue en premier"}${n.enc.gold ? ` · butin ${n.enc.gold} or` : ""}</p><div class="team">${[king, ...units].map((u) => nn(u, "foe")).join("")}</div>${dunTags(n.enc.mods ?? [], n.enc.affixes ?? [])}`;
   } else
     h += `<p class="small muted">${{
       camp: "Remaniement de l'équipe, puis une action : Provisions" + (n.veilleur ? " ou Prière (un Rejeu)." : "."),
@@ -63908,7 +64005,7 @@ function BC() {
     let f = DunE.fightSetup(run);
     body = `<div class="card"><div class="row between"><b>${f.foe.boss ? "BOSS · " : f.kind === "elite" ? "ÉLITE · " : ""}${Ne(f.foe.name)}</b></div>
     <p class="small muted">IA ${To(f.foe.bot)}${f.foe.mana ? ` · +${f.foe.mana} mana` : ""} · Roi ${f.foe.pv} PV · ${f.me === 0 ? "vous jouez en premier" : "l'adversaire joue en premier"}</p>
-    <div class="team">${[f.foe.king, ...f.foe.units].map((u) => nn(u, "foe")).join("")}</div></div>
+    <div class="team">${[f.foe.king, ...f.foe.units].map((u) => nn(u, "foe")).join("")}</div>${dunTags(f.mods, f.affixes)}</div>
     <div class="card"><div class="small muted">Votre équipe</div><div class="team">${[run.king, ...f.own].map((u) => nn(u, "own")).join("")}</div></div>
     ${run.retry ? '<div class="card dwarn"><b>Sursis utilisé</b><p class="small muted">Vous rejouez ce combat : même adversaire, même équipe. Vous pouvez changer votre placement.</p></div>' : ""}
     <button class="btn" data-a="dunfight">${run.retry ? "Rejouer le combat" : "Combattre"}</button>`;
@@ -66073,6 +66170,8 @@ function l0() {
 l0();
 window.__duel = {
   eu: Eu,
+  dunApply: (e, t, n) => (dunTerrain(e, t.terrain), dunStatuses(e, t, n)),
+  dunDl: dlNow,
   vlnow: () => VlNow(),
   get dun() {
     return DunE;
@@ -66226,12 +66325,12 @@ window.setInterval(() => {
   let i = document.getElementById("hud-total");
   if (!i) return;
   i.textContent = "⏱ " + Mx(Date.now() - p.t0);
-  let s = Math.max(0, Dl - (Date.now() - p.tstart) / 1000);
+  let s = Math.max(0, dlNow(n) - (Date.now() - p.tstart) / 1000);
   let a = document.getElementById("hud-left"),
     r = document.getElementById("hud-bar");
   if (a) a.textContent = Math.ceil(s) + " s";
   if (r)
-    ((r.style.width = (s / Dl) * 100 + "%"),
+    ((r.style.width = (s / dlNow(n)) * 100 + "%"),
       r.classList.toggle("warn", s <= 10));
   if (
     s <= 0 &&
@@ -66247,7 +66346,7 @@ window.setInterval(() => {
     !ms()
   )
     if ($t(n).some((o) => o.t === "end")) Ii({ t: "end" });
-    else p.tstart = Date.now() - (Dl - 5) * 1000;
+    else p.tstart = Date.now() - (dlNow(n) - 5) * 1000;
 }, 250);
 var ux = 0;
 function Ao(e) {

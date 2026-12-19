@@ -367,6 +367,7 @@ function Le(e) {
     lastSkillTurn: e.lastSkillTurn,
     sprintTurn: e.sprintTurn,
     freeAtk: e.freeAtk,
+    ghostLock: e.ghostLock,
   };
 }
 function Q(e) {
@@ -399,6 +400,9 @@ function Q(e) {
     over: e.over,
     winner: e.winner,
     reason: e.reason,
+    manaCells: e.manaCells ? e.manaCells.slice() : [],
+    firstMoves: e.firstMoves ? [e.firstMoves[0], e.firstMoves[1]] : [0, 0],
+    tide: e.tide ? { every: e.tide.every, order: e.tide.order, next: e.tide.next, todo: e.tide.todo.slice() } : null,
   };
 }
 var M = (e, t) => e.occ[t] === -1,
@@ -1033,6 +1037,7 @@ function X(e, t) {
       let n = e.pieces[t.piece],
         r = e.pieces[t.target];
       if (!n.freeAtk) ue(e, o, 1);
+      if (n.ghostLock) ((n.ghostLock = !1), (n.untargetable = !1));
       if (((n.attacked = !0), r.king)) Me(e, r);
       else L(r);
       break;
@@ -1042,6 +1047,7 @@ function X(e, t) {
         r = D[n.kind];
       if ((ue(e, o, r.cout), (n.skillUsed = !0), r.once)) n.usedOnce = !0;
       if (r.cooldown) n.lastSkillTurn = e.turnNo[o];
+      if (n.ghostLock) ((n.ghostLock = !1), (n.untargetable = !1));
       me[n.kind].exec(e, n, t);
       break;
     }
@@ -1069,10 +1075,10 @@ function Be(e, t) {
   for (let n of e.pieces) {
     if (n.owner !== t) continue;
     if (
-      ((n.antiImmo = !1), (n.antiCC = !1), (n.untargetable = !1), n.immo === 1)
+      ((n.antiImmo = !1), (n.antiCC = !1), (n.untargetable = !!n.ghostLock), n.immo === 1)
     )
       n.immo = 2;
-    ((n.movesLeft = t === 1 && o === 1 ? p.p2FirstTurnMoves : 1),
+    ((n.movesLeft = (t === 1 && o === 1 ? p.p2FirstTurnMoves : 1) + (o === 1 && e.firstMoves ? e.firstMoves[t] : 0)),
       (n.attacked = !1),
       (n.skillUsed = !1),
       (n.freeAtk = !1));
@@ -1085,11 +1091,28 @@ function Be(e, t) {
         if (i && i.owner === t && _(i)) i.movesLeft += 1;
       }
     }
+  if (e.tide && t === 0) {
+    let n = e.tide;
+    if (o % n.every === 0 && n.next < n.order.length) {
+      for (let r of n.order[n.next]) for (let i = 2; i <= 5; i++) n.todo.push(i * P + r);
+      n.next++;
+    }
+    n.todo = n.todo.filter((r) => (e.occ[r] === -1 && !e.trapAt[r] ? (e.walls.push({ idx: r, owner: -1, expires: 1e9 }), (e.occ[r] = C), !1) : !0));
+  }
   if (((e.mana[t] += Ge(e, t)), t === 0 && o === 1))
     e.mana[t] = Math.max(0, e.mana[t] - p.j1FirstTurnPenalty);
   if (e.energy[t] > 0) ((e.mana[t] += 1), (e.energy[t] -= 1));
 }
-var Ge = (e, t) => (e.kingId[t] >= 0 ? qe(e, t) : 3);
+var Ge = (e, t) => (e.kingId[t] >= 0 ? qe(e, t) : 3) + dunCells(e, t);
+function dunCells(e, t) {
+  let n = 0;
+  if (e.manaCells)
+    for (let r of e.manaCells) {
+      let i = e.occ[r];
+      if (i >= 0 && i < C && e.pieces[i].owner === t) n++;
+    }
+  return n;
+}
 function Fe(e) {
   let t = e.current;
   for (let o of e.pieces) {

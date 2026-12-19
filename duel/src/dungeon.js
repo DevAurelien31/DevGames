@@ -243,7 +243,85 @@
       return { ia: t[0], mana: t[1], pv: t[2] };
     }
 
-    function addEncounters(rng, rows, act, scenario, playerKing) {
+    const ENC = data.encounters;
+    const rowOf = (i) => Math.floor(i / 6);
+    // terrain concret d'un modificateur ; tout est tiré à la génération (donc identique au Rejeu)
+    function buildTerrain(rng, mods) {
+      const t = { walls: [], traps: [], mana: [], fog: false, hiddenTraps: false, tide: null };
+      const taken = new Set(ENC.manaCells);
+      const free = (i) => !taken.has(i);
+      const take = (i) => (taken.add(i), i);
+      if (mods.includes("mana")) t.mana = ENC.manaCells.slice();
+      if (mods.includes("brouillard")) t.fog = true;
+      if (mods.includes("couloir")) for (let r = 2; r <= 5; r++) for (const c of [0, 5]) t.walls.push(take(r * 6 + c));
+      if (mods.includes("maree")) t.tide = { every: ENC.tide.every, order: ENC.tide.order };
+      if (mods.includes("murs")) {
+        const base = 2 + rng.int(2);
+        const cells = rng.shuffle([12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23].filter(free));
+        let n = 0;
+        for (const c of cells) {
+          if (n >= base) break;
+          const m = 47 - c;
+          if (!free(m)) continue;
+          if (t.walls.filter((w) => rowOf(w) === rowOf(c)).length >= 3) continue;
+          t.walls.push(take(c), take(m));
+          n++;
+        }
+      }
+      if (mods.includes("pieges")) {
+        t.hiddenTraps = true;
+        const cells = rng.shuffle([12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23].filter(free));
+        let n = 0;
+        for (const c of cells) {
+          if (n >= 3) break;
+          const m = 47 - c;
+          if (!free(m)) continue;
+          t.traps.push(take(c), take(m));
+          n++;
+        }
+      }
+      return t;
+    }
+    function drawModifiers(seed, act, n, enc) {
+      const rng = makeRng(hash(seed + "|mods|" + n.id));
+      const elite = n.type === "elite";
+      const early = act === 1 && n.row <= 2;
+      const mods = [];
+      const compatible = (m) => !mods.includes(m) && !ENC.incompatible.some(([a, b]) => (a === m && mods.includes(b)) || (b === m && mods.includes(a)));
+      const pickMod = () => {
+        const pool = Object.keys(data.modifiers).filter(compatible);
+        return pool.length ? rng.pick(pool) : null;
+      };
+      if (elite || rng.next() < ENC.modifierChance) {
+        const m = pickMod();
+        if (m) mods.push(m);
+      }
+      if (act === 3 && rng.next() < ENC.act3SecondModifierChance) {
+        const m = pickMod();
+        if (m) mods.push(m);
+      }
+      const affixes = [];
+      const wanted = elite ? ENC.eliteAffixes : !early && rng.next() < ENC.affixChance ? 1 : 0;
+      while (affixes.length < wanted) {
+        const pool = Object.keys(data.affixes).filter((a) => !affixes.includes(a));
+        affixes.push(rng.pick(pool));
+      }
+      enc.mods = mods;
+      enc.affixes = affixes;
+      enc.terrain = mods.length ? buildTerrain(rng, mods) : null;
+      enc.timer = mods.includes("chrono") ? ENC.timerShort : 0;
+      // effets des affixes sur les chiffres de l'ennemi (visibles sur la fiche)
+      if (affixes.includes("riche")) enc.mana += 1;
+      if (affixes.includes("garde")) enc.pv += 1;
+      if (affixes.includes("sans_pitie")) {
+        const lvl = +enc.ia.slice(1);
+        if (lvl < 9) enc.ia = "R" + (lvl + 1);
+        else enc.mana += 1;
+      }
+      if (affixes.includes("embuscade")) enc.first = 0;
+    }
+
+    function addEncounters(rng, rows, act, scenario, playerKing, seed) {
       const bossKey = scenario.acts[act - 1].boss;
       const R = data.map.rows;
       for (let r = 1; r <= R; r++) {
@@ -262,6 +340,7 @@
             if (!keys.length) keys = Object.keys(data.archetypes);
             enc.arch = rng.pick(keys);
             enc.gold = n.type === "elite" ? E.eliteGold : E.combatGold[0] + rng.int(E.combatGold[1] - E.combatGold[0] + 1);
+            drawModifiers(seed, act, n, enc);
           }
           n.enc = enc;
         }
@@ -276,7 +355,7 @@
         assignTypes(rng, rows, act);
         repair(rng, rows, act);
         if (validateRows(rows, act).length) continue;
-        addEncounters(rng, rows, act, scenario, playerKing);
+        addEncounters(rng, rows, act, scenario, playerKing, seed);
         return rows.slice(1);
       }
       throw new Error("génération de carte impossible (acte " + act + ")");
@@ -402,7 +481,15 @@
       foe.bot = enc.ia;
       foe.mana = enc.mana;
       foe.pv = enc.pv;
-      run.fight = { nodeId: run.pos, kind: n.type, act: run.act, row: n.row, me: enc.first === 0 ? 0 : 1, foe, own: run.team.slice(), gold: enc.gold };
+      const rng = sub(run, "setup", run.pos);
+      const own = run.team.slice();
+      const affixes = (enc.affixes || []).filter((a) => !(a === "enchaine" && own.length <= data.economy.startUnits));
+      const setup = { terrain: enc.terrain || null, timer: enc.timer || 0, foe: {}, own: {} };
+      if (affixes.includes("blinde")) setup.foe.shield = true;
+      if (affixes.includes("hatif")) setup.foe.firstMoves = 1;
+      if (affixes.includes("fantomatique")) setup.foe.ghost = [rng.int(foe.units.length)];
+      if (affixes.includes("enchaine")) setup.own.immo = [rng.int(own.length)];
+      run.fight = { nodeId: run.pos, kind: n.type, act: run.act, row: n.row, me: enc.first === 0 ? 0 : 1, foe, own, gold: enc.gold, mods: (enc.mods || []).slice(), affixes, setup };
       return run.fight;
     }
 

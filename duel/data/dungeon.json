@@ -5,9 +5,18 @@
       "name": "La Fosse",
       "tagline": "Trois paliers de pierre noire, un seigneur tout au fond. Personne n'en est remonté deux fois.",
       "acts": [
-        { "name": "Les Geôles", "boss": "gardien" },
-        { "name": "Les Archives", "boss": "chancelier" },
-        { "name": "Le Trône", "boss": "seigneur" }
+        {
+          "name": "Les Geôles",
+          "boss": "gardien"
+        },
+        {
+          "name": "Les Archives",
+          "boss": "chancelier"
+        },
+        {
+          "name": "Le Trône",
+          "boss": "seigneur"
+        }
       ]
     }
   },
@@ -22,9 +31,16 @@
     "skipRecruitGold": 20,
     "sellUnitGold": 25,
     "provisionsGold": 20,
-    "combatGold": [25, 35],
+    "combatGold": [
+      25,
+      35
+    ],
     "eliteGold": 55,
-    "bossGold": [100, 150, 0],
+    "bossGold": [
+      100,
+      150,
+      0
+    ],
     "puzzleGold": 30
   },
   "map": {
@@ -32,59 +48,418 @@
     "campRow": 6,
     "bossRow": 7,
     "threeNodeChance": 0.6,
-    "weights": { "combat": 48, "elite": 12, "event": 16, "camp": 8, "shop": 8, "barracks": 4, "chest": 2, "puzzle": 2 },
+    "weights": {
+      "combat": 48,
+      "elite": 12,
+      "event": 16,
+      "camp": 8,
+      "shop": 8,
+      "barracks": 4,
+      "chest": 2,
+      "puzzle": 2
+    },
     "visibleRows": 2
   },
   "rarity": {
-    "common": ["messager", "insaisissable", "invocateur_energie", "seisme", "provocateur", "mage_chaine", "trappeur", "gardien_du_roi", "mur_de_glace"],
-    "uncommon": ["illusionniste", "telekinesiste", "aimant", "anti_cc"],
-    "rare": ["purificateur", "sprinteur", "sauteur", "chargeur"]
+    "common": [
+      "messager",
+      "insaisissable",
+      "invocateur_energie",
+      "seisme",
+      "provocateur",
+      "mage_chaine",
+      "trappeur",
+      "gardien_du_roi",
+      "mur_de_glace"
+    ],
+    "uncommon": [
+      "illusionniste",
+      "telekinesiste",
+      "aimant",
+      "anti_cc"
+    ],
+    "rare": [
+      "purificateur",
+      "sprinteur",
+      "sauteur",
+      "chargeur"
+    ]
   },
   "drawWeights": {
-    "1": { "common": 60, "uncommon": 35, "rare": 5 },
-    "2": { "common": 40, "uncommon": 45, "rare": 15 },
-    "3": { "common": 25, "uncommon": 45, "rare": 30 }
+    "1": {
+      "common": 60,
+      "uncommon": 35,
+      "rare": 5
+    },
+    "2": {
+      "common": 40,
+      "uncommon": 45,
+      "rare": 15
+    },
+    "3": {
+      "common": 25,
+      "uncommon": 45,
+      "rare": 30
+    }
   },
-  "barracksWeights": { "common": 30, "uncommon": 45, "rare": 25 },
+  "barracksWeights": {
+    "common": 30,
+    "uncommon": 45,
+    "rare": 25
+  },
   "archetypes": {
-    "mur": { "name": "Le Mur", "king": "roi_indomptable", "units": ["seisme", "anti_cc", "purificateur", "mur_de_glace", "gardien_du_roi"] },
-    "meute": { "name": "La Meute", "king": "roi_stratege", "units": ["sprinteur", "sauteur", "chargeur", "messager", "illusionniste"] },
-    "cachot": { "name": "Le Cachot", "king": "roi_cataclysmique", "units": ["mage_chaine", "trappeur", "provocateur", "telekinesiste", "mur_de_glace"] },
-    "banque": { "name": "La Banque", "king": "roi_economiste", "units": ["invocateur_energie", "aimant", "seisme", "gardien_du_roi", "anti_cc"] },
-    "intrigue": { "name": "L'Intrigue", "king": "roi_diplomate", "units": ["illusionniste", "insaisissable", "telekinesiste", "purificateur", "mage_chaine"] },
-    "siege": { "name": "Le Siège", "king": "roi_indomptable", "units": ["chargeur", "aimant", "mur_de_glace", "gardien_du_roi", "provocateur"] }
+    "mur": {
+      "name": "Le Mur",
+      "king": "roi_indomptable",
+      "units": [
+        "seisme",
+        "anti_cc",
+        "purificateur",
+        "mur_de_glace",
+        "gardien_du_roi"
+      ]
+    },
+    "meute": {
+      "name": "La Meute",
+      "king": "roi_stratege",
+      "units": [
+        "sprinteur",
+        "sauteur",
+        "chargeur",
+        "messager",
+        "illusionniste"
+      ]
+    },
+    "cachot": {
+      "name": "Le Cachot",
+      "king": "roi_cataclysmique",
+      "units": [
+        "mage_chaine",
+        "trappeur",
+        "provocateur",
+        "telekinesiste",
+        "mur_de_glace"
+      ]
+    },
+    "banque": {
+      "name": "La Banque",
+      "king": "roi_economiste",
+      "units": [
+        "invocateur_energie",
+        "aimant",
+        "seisme",
+        "gardien_du_roi",
+        "anti_cc"
+      ]
+    },
+    "intrigue": {
+      "name": "L'Intrigue",
+      "king": "roi_diplomate",
+      "units": [
+        "illusionniste",
+        "insaisissable",
+        "telekinesiste",
+        "purificateur",
+        "mage_chaine"
+      ]
+    },
+    "siege": {
+      "name": "Le Siège",
+      "king": "roi_indomptable",
+      "units": [
+        "chargeur",
+        "aimant",
+        "mur_de_glace",
+        "gardien_du_roi",
+        "provocateur"
+      ]
+    }
   },
   "difficulty": {
     "1": {
-      "rows": { "1": ["R5", 0, 2], "2": ["R5", 0, 2], "3": ["R6", 0, 2], "4": ["R6", 0, 2], "5": ["R6", 0, 2] },
-      "elite": ["R7", 1, 2],
-      "boss": ["R8", 1, 3]
+      "rows": {
+        "1": [
+          "R5",
+          0,
+          2
+        ],
+        "2": [
+          "R5",
+          0,
+          2
+        ],
+        "3": [
+          "R6",
+          0,
+          2
+        ],
+        "4": [
+          "R6",
+          0,
+          2
+        ],
+        "5": [
+          "R6",
+          0,
+          2
+        ]
+      },
+      "elite": [
+        "R7",
+        1,
+        2
+      ],
+      "boss": [
+        "R8",
+        1,
+        3
+      ]
     },
     "2": {
-      "rows": { "1": ["R7", 1, 2], "2": ["R7", 1, 2], "3": ["R7", 1, 2], "4": ["R8", 1, 2], "5": ["R8", 1, 2] },
-      "elite": ["R9", 1, 3],
-      "boss": ["R9", 2, 3]
+      "rows": {
+        "1": [
+          "R7",
+          1,
+          2
+        ],
+        "2": [
+          "R7",
+          1,
+          2
+        ],
+        "3": [
+          "R7",
+          1,
+          2
+        ],
+        "4": [
+          "R8",
+          1,
+          2
+        ],
+        "5": [
+          "R8",
+          1,
+          2
+        ]
+      },
+      "elite": [
+        "R9",
+        1,
+        3
+      ],
+      "boss": [
+        "R9",
+        2,
+        3
+      ]
     },
     "3": {
-      "rows": { "1": ["R9", 1, 3], "2": ["R9", 1, 3], "3": ["R9", 1, 3], "4": ["R9", 1, 3], "5": ["R9", 1, 3] },
-      "elite": ["R9", 2, 3],
-      "boss": ["R9", 2, 4]
+      "rows": {
+        "1": [
+          "R9",
+          1,
+          3
+        ],
+        "2": [
+          "R9",
+          1,
+          3
+        ],
+        "3": [
+          "R9",
+          1,
+          3
+        ],
+        "4": [
+          "R9",
+          1,
+          3
+        ],
+        "5": [
+          "R9",
+          1,
+          3
+        ]
+      },
+      "elite": [
+        "R9",
+        2,
+        3
+      ],
+      "boss": [
+        "R9",
+        2,
+        4
+      ]
     }
   },
   "bosses": {
-    "gardien": { "name": "Le Gardien de la Fosse", "king": "roi_cataclysmique", "units": ["mur_de_glace", "aimant", "provocateur", "gardien_du_roi"] },
-    "chancelier": { "name": "Le Chancelier sans visage", "king": "roi_diplomate", "units": ["illusionniste", "telekinesiste", "mage_chaine", "anti_cc"] },
-    "seigneur": { "name": "Le Seigneur du Donjon", "king": "roi_economiste", "units": ["mage_chaine", "chargeur", "sauteur", "seisme"] }
+    "gardien": {
+      "name": "Le Gardien de la Fosse",
+      "king": "roi_cataclysmique",
+      "units": [
+        "mur_de_glace",
+        "aimant",
+        "provocateur",
+        "gardien_du_roi"
+      ]
+    },
+    "chancelier": {
+      "name": "Le Chancelier sans visage",
+      "king": "roi_diplomate",
+      "units": [
+        "illusionniste",
+        "telekinesiste",
+        "mage_chaine",
+        "anti_cc"
+      ]
+    },
+    "seigneur": {
+      "name": "Le Seigneur du Donjon",
+      "king": "roi_economiste",
+      "units": [
+        "mage_chaine",
+        "chargeur",
+        "sauteur",
+        "seisme"
+      ]
+    }
   },
   "rooms": {
-    "combat": { "label": "Combat", "icon": "⚔" },
-    "elite": { "label": "Élite", "icon": "☠" },
-    "event": { "label": "Événement", "icon": "?" },
-    "camp": { "label": "Camp", "icon": "♨" },
-    "shop": { "label": "Marchand", "icon": "◈" },
-    "barracks": { "label": "Caserne", "icon": "⚑" },
-    "chest": { "label": "Coffre", "icon": "▣" },
-    "puzzle": { "label": "Énigme", "icon": "♞" },
-    "boss": { "label": "Boss", "icon": "♛" }
+    "combat": {
+      "label": "Combat",
+      "icon": "⚔"
+    },
+    "elite": {
+      "label": "Élite",
+      "icon": "☠"
+    },
+    "event": {
+      "label": "Événement",
+      "icon": "?"
+    },
+    "camp": {
+      "label": "Camp",
+      "icon": "♨"
+    },
+    "shop": {
+      "label": "Marchand",
+      "icon": "◈"
+    },
+    "barracks": {
+      "label": "Caserne",
+      "icon": "⚑"
+    },
+    "chest": {
+      "label": "Coffre",
+      "icon": "▣"
+    },
+    "puzzle": {
+      "label": "Énigme",
+      "icon": "♞"
+    },
+    "boss": {
+      "label": "Boss",
+      "icon": "♛"
+    }
+  },
+  "encounters": {
+    "modifierChance": 0.35,
+    "affixChance": 0.45,
+    "act3SecondModifierChance": 0.3,
+    "eliteAffixes": 2,
+    "manaCells": [
+      20,
+      27
+    ],
+    "timerShort": 30,
+    "tide": {
+      "every": 3,
+      "order": [
+        [
+          0,
+          5
+        ],
+        [
+          1,
+          4
+        ]
+      ]
+    },
+    "incompatible": [
+      [
+        "couloir",
+        "maree"
+      ],
+      [
+        "murs",
+        "couloir"
+      ]
+    ]
+  },
+  "modifiers": {
+    "brouillard": {
+      "name": "Brouillard",
+      "text": "Les unités adverses à plus de 3 cases de vos unités sont cachées. L'ordinateur, lui, voit tout."
+    },
+    "murs": {
+      "name": "Murs aléatoires",
+      "text": "4 à 6 cases bloquées en terrain neutre, symétriques."
+    },
+    "mana": {
+      "name": "Cases de mana",
+      "text": "Deux cases au centre donnent +1 mana en début de tour à leur occupant, à vous comme à l'ennemi."
+    },
+    "couloir": {
+      "name": "Couloir",
+      "text": "Les colonnes de bord sont bloquées en terrain neutre : le centre se resserre."
+    },
+    "maree": {
+      "name": "Marée",
+      "text": "Toutes les 3 tours, deux colonnes de bord se ferment pour de bon, de l'extérieur vers le centre."
+    },
+    "pieges": {
+      "name": "Pièges cachés",
+      "text": "6 pièges invisibles dans le terrain neutre : la première pièce qui marche dessus est immobilisée."
+    },
+    "chrono": {
+      "name": "Chrono court",
+      "text": "Vous n'avez que 30 s par tour au lieu de 60 s."
+    }
+  },
+  "affixes": {
+    "blinde": {
+      "name": "Blindé",
+      "text": "Toute l'équipe ennemie (hors Roi) commence avec un bouclier : sa première immobilisation est annulée."
+    },
+    "hatif": {
+      "name": "Hâtif",
+      "text": "Toute l'équipe ennemie a +1 déplacement à son premier tour."
+    },
+    "fantomatique": {
+      "name": "Fantomatique",
+      "text": "Une unité ennemie commence fantôme. Seule une attaque ou une compétence de sa part lève le statut : se déplacer ne le lève pas."
+    },
+    "enchaine": {
+      "name": "Enchaîné",
+      "text": "Une de vos unités, tirée au hasard, commence immobilisée. Sans effet si vous n'avez que 2 unités."
+    },
+    "riche": {
+      "name": "Riche",
+      "text": "L'ennemi commence avec +1 mana. Pas de bonus d'or."
+    },
+    "sans_pitie": {
+      "name": "Sans pitié",
+      "text": "L'IA ennemie monte d'un niveau (à Challenger, elle gagne +1 mana à la place)."
+    },
+    "embuscade": {
+      "name": "Embuscade",
+      "text": "L'ennemi joue en second : il place ses unités après vous, en voyant votre placement."
+    },
+    "garde": {
+      "name": "Garde royale",
+      "text": "Le Roi ennemi a 1 PV de plus."
+    }
   }
 }
