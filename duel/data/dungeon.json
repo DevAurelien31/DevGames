@@ -304,7 +304,28 @@
         "aimant",
         "provocateur",
         "gardien_du_roi"
-      ]
+      ],
+      "place": "Les Oubliettes",
+      "first": 1,
+      "terrain": {
+        "front": 3
+      },
+      "mods": [],
+      "affixes": [],
+      "rule": "Trois murs de glace permanents se dressent devant son Roi.",
+      "phase2": {
+        "text": "La Fosse se referme : le pouvoir du Roi Liche est réinitialisé et il gagne 2 mana.",
+        "effects": [
+          {
+            "op": "resetOnce",
+            "who": "king"
+          },
+          {
+            "op": "addMana",
+            "n": 2
+          }
+        ]
+      }
     },
     "chancelier": {
       "name": "Le Chancelier sans visage",
@@ -314,7 +335,34 @@
         "telekinesiste",
         "mage_chaine",
         "anti_cc"
-      ]
+      ],
+      "place": "La Salle du Conseil",
+      "first": 0,
+      "terrain": {
+        "fog": true
+      },
+      "mods": [
+        "brouillard"
+      ],
+      "affixes": [
+        "embuscade"
+      ],
+      "rule": "Embuscade (il place après vous) et Brouillard.",
+      "phase2": {
+        "text": "Intrigue : deux de vos unités tirées au hasard échangent leur place ; le pouvoir du Roi Diplomate coûte 0 jusqu'à la fin du combat.",
+        "effects": [
+          {
+            "op": "swapPieces",
+            "who": "enemy",
+            "n": 2
+          },
+          {
+            "op": "setSkillCost",
+            "who": "king",
+            "n": 0
+          }
+        ]
+      }
     },
     "seigneur": {
       "name": "Le Seigneur du Donjon",
@@ -324,7 +372,34 @@
         "chargeur",
         "sauteur",
         "seisme"
-      ]
+      ],
+      "place": "Le Trône vide",
+      "first": 1,
+      "terrain": {
+        "mana": [
+          20,
+          27
+        ]
+      },
+      "mods": [
+        "mana"
+      ],
+      "affixes": [],
+      "maxMana": 7,
+      "rule": "Deux cases de mana au centre, à son profit : il place ses unités en premier.",
+      "phase2": {
+        "text": "Banqueroute : toutes ses unités récupèrent le bouclier et son Roi gagne 3 mana (réserve de 7).",
+        "effects": [
+          {
+            "op": "grantShield",
+            "who": "units"
+          },
+          {
+            "op": "addMana",
+            "n": 3
+          }
+        ]
+      }
     }
   },
   "rooms": {

@@ -314,3 +314,31 @@ ok(Object.keys(data.marks.list).length === 7 && Object.keys(data.consumables.lis
   ok(JSON.stringify(D.load(D.serialize(r))) === JSON.stringify(r), "aller-retour de sauvegarde");
 }
 console.log("OK lot 3 :", n, "vérifications au total");
+
+// ───────────── Lot 4 : boss ─────────────
+{
+  const B = data.bosses;
+  ok(Object.keys(B).length === 3, "3 boss");
+  const expect = { gardien: { first: 1, mana: 1, pv: 3, ia: "R8" }, chancelier: { first: 0, mana: 2, pv: 3, ia: "R9" }, seigneur: { first: 1, mana: 2, pv: 4, ia: "R9" } };
+  for (const [k, e] of Object.entries(expect)) {
+    const act = { gardien: 1, chancelier: 2, seigneur: 3 }[k];
+    const r = startK("boss-" + k); force(r, "boss", act); r.phase = "prefight";
+    const f = D.fightSetup(r);
+    ok(f.foe.boss && f.foe.rule === B[k].rule && f.foe.phase2 === B[k].phase2.text, k + " : règle et phase 2 affichées");
+    ok(f.me === (e.first === 0 ? 0 : 1), k + " : ordre de jeu");
+    ok(f.foe.mana === e.mana && f.foe.pv === e.pv && f.foe.bot === e.ia, k + " : bonus et IA");
+    ok(f.setup.foe.p2 && f.setup.foe.p2.effects.length === B[k].phase2.effects.length && f.setup.foe.p2.text === B[k].phase2.text, k + " : phase 2 compilée");
+    ok(f.foe.units.length === 4, k + " : 4 unités");
+    ok(JSON.stringify(D.fightSetup(r)) === JSON.stringify(f), k + " : figé");
+    for (const e2 of B[k].phase2.effects) ok(["resetOnce", "addMana", "swapPieces", "setSkillCost", "grantShield"].includes(e2.op), "vocabulaire fermé : " + e2.op);
+  }
+  let r = startK("bg"); force(r, "boss", 1); r.phase = "prefight"; let f = D.fightSetup(r);
+  ok(f.setup.terrain.front === 3 && !f.mods.length, "Gardien : murs devant le Roi");
+  r = startK("bc"); force(r, "boss", 2); r.phase = "prefight"; f = D.fightSetup(r);
+  ok(f.setup.terrain.fog && f.mods.includes("brouillard") && f.affixes.includes("embuscade"), "Chancelier : brouillard + embuscade");
+  r = startK("bs"); force(r, "boss", 3); r.phase = "prefight"; f = D.fightSetup(r);
+  ok(JSON.stringify(f.setup.terrain.mana) === "[20,27]" && f.setup.foe.maxMana === 7, "Seigneur : cases de mana au centre, réserve 7");
+  // le boss est visible dès le début de l'acte (rangée de boss, nœud unique)
+  for (let a = 0; a < 3; a++) { const q = startK("vis" + a); const bn = q.map[a][q.map[a].length - 1]; ok(bn.length === 1 && bn[0].type === "boss" && bn[0].enc.boss, "boss de l'acte " + (a + 1) + " présent"); }
+}
+console.log("OK lot 4 :", n, "vérifications au total");

@@ -4700,3 +4700,5 @@ button.dchip.sel {
 .dmk { display: block; font-style: normal; font-size: .62rem; opacity: .85; text-align: center; line-height: 1.1; }
 .price { margin-left: auto; font-weight: 700; white-space: nowrap; color: #fbbf24; align-self: center; }
 .opt .row { align-items: center; gap: 8px; }
+.dtag.boss { border-color: rgba(251,146,60,.55); background: rgba(251,146,60,.08); }
+.dtag.boss b { color: #fb923c; }

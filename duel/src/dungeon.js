@@ -569,7 +569,7 @@
       let foe;
       if (n.type === "boss") {
         const b = data.bosses[enc.boss];
-        foe = { name: b.name, king: b.king, units: b.units.slice(0, 4), boss: true };
+        foe = { name: b.name, king: b.king, units: b.units.slice(0, 4), boss: true, rule: b.rule, phase2: b.phase2.text };
       } else {
         const a = data.archetypes[enc.arch];
         const count = Math.min(5, units + (n.type === "elite" ? 1 : 0));
@@ -605,7 +605,21 @@
       }
       foe.mana = fmana;
       foe.pv = fpv;
+      let bossRule = null;
+      if (n.type === "boss") {
+        const b = data.bosses[enc.boss];
+        first = b.first;
+        mods.length = 0;
+        mods.push(...(b.mods || []));
+        affixes = (b.affixes || []).slice();
+        terrain = Object.assign({ walls: [], traps: [], mana: [], fog: false, hiddenTraps: false, tide: null }, JSON.parse(JSON.stringify(b.terrain || {})));
+        bossRule = b;
+      }
       const setup = { terrain, timer: mods.includes("chrono") ? data.encounters.timerShort : 0, foe: {}, own: {} };
+      if (bossRule) {
+        setup.foe.p2 = { effects: bossRule.phase2.effects, text: bossRule.phase2.text, seed: hash(run.seed + "|boss|" + enc.boss) };
+        if (bossRule.maxMana) setup.foe.maxMana = bossRule.maxMana;
+      }
       if (affixes.includes("blinde")) setup.foe.shield = true;
       if (affixes.includes("hatif")) setup.foe.firstMoves = 1;
       if (affixes.includes("fantomatique")) setup.foe.ghost = [rng.int(foe.units.length)];

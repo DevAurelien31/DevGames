@@ -56613,7 +56613,7 @@ function mi(e) {
     manaCells: [],
     firstMoves: [0, 0],
     tide: null,
-    fx: { revive: [0, 0], aegis: [0, 0], thorns: [0, 0], incense: [0, 0], chain: [0, 0], used: [0, 0] },
+    fx: { revive: [0, 0], aegis: [0, 0], thorns: [0, 0], incense: [0, 0], chain: [0, 0], used: [0, 0], p2: [null, null], p2seed: [0, 0], p2text: ["", ""], msg: "" },
   };
   for (let a of [0, 1]) {
     let r = i[a] >= 0 ? t[i[a]].kind : "";
@@ -56689,7 +56689,7 @@ function Ut(e) {
     manaCells: e.manaCells ? e.manaCells.slice() : [],
     firstMoves: e.firstMoves ? [e.firstMoves[0], e.firstMoves[1]] : [0, 0],
     tide: e.tide ? { every: e.tide.every, order: e.tide.order, next: e.tide.next, todo: e.tide.todo.slice() } : null,
-    fx: e.fx ? { revive: e.fx.revive.slice(), aegis: e.fx.aegis.slice(), thorns: e.fx.thorns.slice(), incense: e.fx.incense.slice(), chain: e.fx.chain.slice(), used: e.fx.used.slice() } : void 0,
+    fx: e.fx ? { revive: e.fx.revive.slice(), aegis: e.fx.aegis.slice(), thorns: e.fx.thorns.slice(), incense: e.fx.incense.slice(), chain: e.fx.chain.slice(), used: e.fx.used.slice(), p2: e.fx.p2.slice(), p2seed: e.fx.p2seed.slice(), p2text: e.fx.p2text.slice(), msg: e.fx.msg } : void 0,
   };
 }
 var Vs = (e, t) => e.occ[t] === -1,
@@ -56754,6 +56754,7 @@ function LE(e, t) {
       let r = yn(e, a);
       if (r && r.owner !== o) Gs(r);
     }
+  if (f && f.p2[o] && t.hp > 0) runPhase2(e, o);
   if (f && !e.suddenDeath && t.hp <= 0 && f.revive[o] > 0 && !f.used[o])
     return ((t.hp = f.revive[o]), (f.used[o] = f.revive[o]));
   if (e.suddenDeath || t.hp <= 0)
@@ -56761,8 +56762,33 @@ function LE(e, t) {
       (e.winner = 1 - t.owner),
       (e.reason = e.suddenDeath ? "mort subite" : "roi vaincu"));
 }
+// phase 2 d'un boss : se déclenche une seule fois, quand son Roi perd son premier PV
+function runPhase2(e, o) {
+  let f = e.fx,
+    list = f.p2[o],
+    k = e.pieces[e.kingId[o]],
+    a = (f.p2seed[o] ^ ((e.turnNo[0] * 131 + e.turnNo[1] * 7) | 0)) >>> 0,
+    rnd = () => ((a = (a + 1831565813) | 0), (a = Math.imul(a ^ (a >>> 15), a | 1)), (a ^= a + Math.imul(a ^ (a >>> 7), a | 61)), ((a ^ (a >>> 14)) >>> 0) / 4294967296);
+  f.p2[o] = null;
+  for (let x of list) {
+    if (x.op === "resetOnce") k.usedOnce = !1;
+    else if (x.op === "addMana") e.mana[o] = Math.max(e.mana[o], Math.min(e.maxMana[o], e.mana[o] + x.n));
+    else if (x.op === "setSkillCost") k.cd = x.n === 0 ? -99 : x.n - xt[k.kind].cout;
+    else if (x.op === "grantShield") for (let q of e.pieces) q.owner === o && !q.king && (q.indShield = !0);
+    else if (x.op === "swapPieces") {
+      let c = e.pieces.filter((q) => q.owner === 1 - o && !q.king && q.idx >= 0);
+      for (let i = c.length - 1; i > 0; i--) {
+        let j = Math.floor(rnd() * (i + 1));
+        [c[i], c[j]] = [c[j], c[i]];
+      }
+      if (c.length >= 2) Vh(e, c[0], c[1]);
+    }
+  }
+  f.msg = f.p2text[o];
+}
 // coût réel d'une compétence (marque Économe, Encensoir, Grimoire)
 function skCost(e, t) {
+  if (t.cd <= -9) return 0;
   let n = xt[t.kind].cout;
   if (n > 0) {
     if (t.cd) n = Math.max(1, n + t.cd);
@@ -62130,6 +62156,10 @@ function mC() {
     n.setProperty("--foe", Cl(t, 1 - e)));
 }
 function oe() {
+  if (p.s?.fx?.msg) {
+    let m = p.s.fx.msg;
+    ((p.s.fx.msg = ""), Ao("PHASE 2 · " + m));
+  }
   if ((mC(), vC(), wo)) {
     let e = wo;
     if (((wo = null), p.screen === "play")) (zt.play(e), eb(e));
@@ -62576,7 +62606,7 @@ function plState() {
     }
   });
   if (p.ctx) (Zb(s, p.me, p.ctx.hh), Zb(s, pn(), p.ctx.hb));
-  if (p.ctx?.setup) dunTerrain(s, p.ctx.setup.terrain);
+  if (p.ctx?.setup) dunTerrain(s, p.ctx.setup.terrain, pn());
   return s;
 }
 
@@ -63205,7 +63235,7 @@ var hx = () => {
       return !1;
     }
   },
-  wC = () => `<div class="overlay"><div class="card"><h2>Menu</h2>${p.ctx?.kind === "dungeon" ? dunTags(p.ctx.mods ?? [], p.ctx.affixes ?? []) : ""}
+  wC = () => `<div class="overlay"><div class="card"><h2>Menu</h2>${p.ctx?.kind === "dungeon" ? dunTags(p.ctx.mods ?? [], p.ctx.affixes ?? [], p.ctx.boss) : ""}
   <button class="btn ghost" data-a="rules">\uD83D\uDCD6 Règles</button>
   <button class="btn ghost" data-a="mute">${hx() ? "\uD83D\uDD07 Son coupé" : "\uD83D\uDD0A Son activé"}</button>
   <button class="btn ghost" data-a="quit">\uD83C\uDFF3 Abandonner</button>
@@ -63427,8 +63457,20 @@ function dunManaMat(q) {
 var dlNow = (e) => (p.ctx?.timer && e && e.current === p.me ? p.ctx.timer : Dl);
 var dunTer = () => (p.ctx?.kind === "dungeon" && p.ctx.setup?.terrain) || null;
 // terrain posé avant le combat : murs et pièges permanents, cases de mana, marée
-function dunTerrain(e, t) {
+function dunTerrain(e, t, foe) {
   if (!t) return;
+  if (t.front && foe !== void 0) {
+    let k = e.pieces[e.kingId[foe]];
+    if (k && k.idx >= 0) {
+      let r0 = ti(k.idx),
+        r = r0 < 4 ? r0 + 1 : r0 - 1,
+        c0 = Math.min(3, Math.max(0, os(k.idx) - 1));
+      for (let c = c0; c < c0 + t.front; c++) {
+        let n = r * rt + c;
+        if (e.occ[n] === -1 && !e.trapAt[n]) (e.walls.push({ idx: n, owner: -1, expires: 1e9 }), (e.occ[n] = Nn));
+      }
+    }
+  }
   for (let n of t.walls ?? [])
     if (e.occ[n] === -1 && !e.trapAt[n]) (e.walls.push({ idx: n, owner: -1, expires: 1e9 }), (e.occ[n] = Nn));
   for (let n of t.traps ?? [])
@@ -63444,6 +63486,8 @@ function dunStatuses(e, t, n) {
   if (o.shield) for (let r of s) r.indShield = !0;
   for (let r of o.ghost ?? []) if (s[r]) ((s[r].untargetable = !0), (s[r].ghostLock = !0));
   for (let r of (t.own ?? {}).immo ?? []) if (a[r]) a[r].immo = a[r].owner === e.current ? 2 : 1;
+  if (o.p2) ((e.fx.p2[i] = o.p2.effects), (e.fx.p2seed[i] = o.p2.seed), (e.fx.p2text[i] = o.p2.text));
+  if (o.maxMana) e.maxMana[i] = Math.max(e.maxMana[i], o.maxMana);
   if (o.firstMoves) {
     e.firstMoves[i] = o.firstMoves;
     if (i === e.current) for (let r of e.pieces) if (r.owner === i) r.movesLeft += o.firstMoves;
@@ -63507,7 +63551,7 @@ function dunUse(v) {
   if (v === "sceptre") {
     if (it.used || !it.sceptre) return oe();
     ((e.mana[p.me] += it.sceptre), (it.used = !0));
-    return ((p.flash = `Sceptre du Roi déchu : +${it.sceptre} mana.`), oe());
+    return (Ao(`Sceptre du Roi déchu : +${it.sceptre} mana.`), oe());
   }
   let id = it.cons[+v];
   if (!id) return oe();
@@ -63535,8 +63579,7 @@ function dunApplyItem(idx, id, target) {
   let run = dunRun();
   if (run) (DunE.spendConsumable(run, id), wn());
   p.itemTgt = null;
-  p.flash = dunItemDef(id).name + " utilisé.";
-  oe();
+  (Ao(dunItemDef(id).name + " utilisé."), oe());
 }
 function dunItemClick(cell) {
   let e = p.s,
@@ -63581,7 +63624,7 @@ function vx() {
     t = [n, p.aiPlace ?? p.bot.place(p.kings, p.d.picks, 1, p.rng, n)];
   } else t = [p.aiPlace, So()];
   if (((p.s = Eu(p.kings, p.d.picks, t)), e))
-    (Zb(p.s, p.me, e.hh), Zb(p.s, pn(), e.hb), e.setup && (dunTerrain(p.s, e.setup.terrain), dunStatuses(p.s, e.setup, p.me)), e.load && (dunLoad(p.s, e.load, p.me), (e.hpMax = p.s.pieces[p.s.kingId[p.me]].hp), (e.items = { cons: e.load.cons.slice(), sceptre: e.load.sceptre, used: !1 })));
+    (Zb(p.s, p.me, e.hh), Zb(p.s, pn(), e.hb), e.setup && (dunTerrain(p.s, e.setup.terrain, pn()), dunStatuses(p.s, e.setup, p.me)), e.load && (dunLoad(p.s, e.load, p.me), (e.hpMax = p.s.pieces[p.s.kingId[p.me]].hp), (e.items = { cons: e.load.cons.slice(), sceptre: e.load.sceptre, used: !1 })));
   if (!p.hot && e && ed(e.kind)) {
     let n = vd();
     for (let i of Gl()) {
@@ -64041,16 +64084,17 @@ function dunStartCombat() {
   let ld = DunE.loadout(run);
   wn();
   OC(
-    { kind: "dungeon", foeName: f.foe.name, hb: { mana: f.foe.mana + ld.foe.mana, hp: f.foe.pv - 2, token: 0 }, hh: ld.hh, idx: run.visited.length, setup: f.setup, timer: f.setup.timer || ld.timer ? (f.setup.timer || Dl) + ld.timer : 0, mods: f.mods, affixes: f.affixes, load: ld },
+    { kind: "dungeon", foeName: f.foe.name, hb: { mana: f.foe.mana + ld.foe.mana, hp: f.foe.pv - 2, token: 0 }, hh: ld.hh, idx: run.visited.length, setup: f.setup, timer: f.setup.timer || ld.timer ? (f.setup.timer || Dl) + ld.timer : 0, mods: f.mods, affixes: f.affixes, load: ld, boss: f.foe.boss ? f.foe : null },
     f.me,
     f.foe.bot,
     { king: run.king, units: f.own },
     { king: f.foe.king, units: f.foe.units },
   );
 }
-function dunTags(mods, affixes) {
+function dunTags(mods, affixes, boss) {
   let d = DunE.data,
     h = "";
+  if (boss) h += `<div class="dtag boss"><b>Règle du boss</b><span>${Ne(boss.rule)}</span></div><div class="dtag boss"><b>Phase 2 · quand son Roi perd son 1er PV</b><span>${Ne(boss.phase2)}</span></div>`;
   for (let m of mods) h += `<div class="dtag mod"><b>${Ne(d.modifiers[m].name)}</b><span>${Ne(d.modifiers[m].text)}</span></div>`;
   for (let a of affixes) h += `<div class="dtag afx"><b>${Ne(d.affixes[a].name)}</b><span>${Ne(d.affixes[a].text)}</span></div>`;
   return h ? `<div class="dtags">${h}</div>` : "";
@@ -64141,7 +64185,7 @@ function dunNodeInfo(run, id) {
         c = Math.min(5, run.team.length + (n.type === "elite" ? 1 : 0));
       ((foeName = a.name), (king = a.king), (units = a.units.slice(0, c)));
     }
-    h += `<p class="small muted">${Ne(foeName)} · IA ${To(n.enc.ia)}${n.enc.mana ? ` · +${n.enc.mana} mana` : ""} · Roi ${n.enc.pv} PV · ${n.enc.first === 0 ? "vous jouez en premier" : "l'adversaire joue en premier"}${n.enc.gold ? ` · butin ${n.enc.gold} or` : ""}</p><div class="team">${[king, ...units].map((u) => nn(u, "foe")).join("")}</div>${dunTags(n.enc.mods ?? [], n.enc.affixes ?? [])}`;
+    h += `<p class="small muted">${Ne(foeName)} · IA ${To(n.enc.ia)}${n.enc.mana ? ` · +${n.enc.mana} mana` : ""} · Roi ${n.enc.pv} PV · ${(n.enc.boss ? DunE.data.bosses[n.enc.boss].first : n.enc.first) === 0 ? "vous jouez en premier" : "l'adversaire joue en premier"}${n.enc.gold ? ` · butin ${n.enc.gold} or` : ""}</p><div class="team">${[king, ...units].map((u) => nn(u, "foe")).join("")}</div>${dunTags(n.enc.mods ?? [], n.enc.affixes ?? [], n.enc.boss ? { rule: DunE.data.bosses[n.enc.boss].rule, phase2: DunE.data.bosses[n.enc.boss].phase2.text } : null)}`;
   } else
     h += `<p class="small muted">${{
       camp: "Remaniement de l'équipe, puis une action : Provisions (or + un objet), Méditer (une marque)" + (n.veilleur ? " ou Prière (un Rejeu)." : "."),
@@ -64216,7 +64260,7 @@ function BC() {
     let f = DunE.fightSetup(run);
     body = `<div class="card"><div class="row between"><b>${f.foe.boss ? "BOSS · " : f.kind === "elite" ? "ÉLITE · " : ""}${Ne(f.foe.name)}</b></div>
     <p class="small muted">IA ${To(f.foe.bot)}${f.foe.mana ? ` · +${f.foe.mana} mana` : ""} · Roi ${f.foe.pv} PV · ${f.me === 0 ? "vous jouez en premier" : "l'adversaire joue en premier"}</p>
-    <div class="team">${[f.foe.king, ...f.foe.units].map((u) => nn(u, "foe")).join("")}</div>${dunTags(f.mods, f.affixes)}</div>
+    <div class="team">${[f.foe.king, ...f.foe.units].map((u) => nn(u, "foe")).join("")}</div>${dunTags(f.mods, f.affixes, f.foe.boss ? f.foe : null)}</div>
     <div class="card"><div class="small muted">Votre équipe</div><div class="team">${[run.king, ...f.own].map((u) => nn(u, "own")).join("")}</div></div>
     ${DunE.hasRelic(run, "etendard") ? `<div class="card"><div class="small muted">Étendard : l'unité qui commence avec un bouclier</div><div class="team">${f.own.map((u) => `<button class="dchip ${(run.standard && f.own.includes(run.standard) ? run.standard : f.own[0]) === u ? "sel" : ""}" data-a="dunstandard" data-v="${u}">${nn(u, "own")}</button>`).join("")}</div></div>` : ""}
     ${dunInv(run)}
@@ -66471,7 +66515,7 @@ function l0() {
 l0();
 window.__duel = {
   eu: Eu,
-  dunApply: (e, t, n) => (dunTerrain(e, t.terrain), dunStatuses(e, t, n)),
+  dunApply: (e, t, n) => (dunTerrain(e, t.terrain, 1 - n), dunStatuses(e, t, n)),
   dunLoad,
   skCost,
   endTurn: (e) => GE(e),
