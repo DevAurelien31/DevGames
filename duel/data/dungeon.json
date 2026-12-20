@@ -1,977 +1,1405 @@
 {
-  "version": 2,
-  "scenarios": {
-    "fosse": {
-      "name": "La Fosse",
-      "tagline": "Trois paliers de pierre noire, un seigneur tout au fond. Personne n'en est remonté deux fois.",
-      "acts": [
-        {
-          "name": "Les Geôles",
-          "boss": "gardien"
-        },
-        {
-          "name": "Les Archives",
-          "boss": "chancelier"
-        },
-        {
-          "name": "Le Trône",
-          "boss": "seigneur"
-        }
-      ]
-    }
-  },
-  "economy": {
-    "startGold": 40,
-    "reprieveMax": 2,
-    "teamMax": 4,
-    "benchMax": 2,
-    "startUnits": 2,
-    "draftOffers": 4,
-    "recruitOffers": 3,
-    "skipRecruitGold": 20,
-    "sellUnitGold": 25,
-    "provisionsGold": 20,
-    "combatGold": [
-      25,
-      35
-    ],
-    "eliteGold": 55,
-    "bossGold": [
-      100,
-      150,
-      0
-    ],
-    "puzzleGold": 30,
-    "consumableMax": 3
-  },
-  "map": {
-    "rows": 7,
-    "campRow": 6,
-    "bossRow": 7,
-    "threeNodeChance": 0.6,
-    "weights": {
-      "combat": 48,
-      "elite": 12,
-      "event": 16,
-      "camp": 8,
-      "shop": 8,
-      "barracks": 4,
-      "chest": 2,
-      "puzzle": 2
+ "version": 2,
+ "scenarios": {
+  "fosse": {
+   "name": "La Fosse",
+   "tagline": "Trois paliers de pierre noire, un seigneur tout au fond. Personne n'en est remonté deux fois.",
+   "acts": [
+    {
+     "name": "Les Geôles",
+     "boss": "gardien"
     },
-    "visibleRows": 2
+    {
+     "name": "Les Archives",
+     "boss": "chancelier"
+    },
+    {
+     "name": "Le Trône",
+     "boss": "seigneur"
+    }
+   ]
+  }
+ },
+ "economy": {
+  "startGold": 40,
+  "reprieveMax": 2,
+  "teamMax": 4,
+  "benchMax": 2,
+  "startUnits": 2,
+  "draftOffers": 4,
+  "recruitOffers": 3,
+  "skipRecruitGold": 20,
+  "sellUnitGold": 25,
+  "provisionsGold": 20,
+  "combatGold": [
+   25,
+   35
+  ],
+  "eliteGold": 55,
+  "bossGold": [
+   100,
+   150,
+   0
+  ],
+  "puzzleGold": 30,
+  "consumableMax": 3
+ },
+ "map": {
+  "rows": 7,
+  "campRow": 6,
+  "bossRow": 7,
+  "threeNodeChance": 0.6,
+  "weights": {
+   "combat": 48,
+   "elite": 12,
+   "event": 16,
+   "camp": 8,
+   "shop": 8,
+   "barracks": 4,
+   "chest": 2,
+   "puzzle": 2
   },
-  "rarity": {
-    "common": [
-      "messager",
-      "insaisissable",
-      "invocateur_energie",
-      "seisme",
-      "provocateur",
-      "mage_chaine",
-      "trappeur",
-      "gardien_du_roi",
-      "mur_de_glace"
+  "visibleRows": 2
+ },
+ "rarity": {
+  "common": [
+   "messager",
+   "insaisissable",
+   "invocateur_energie",
+   "seisme",
+   "provocateur",
+   "mage_chaine",
+   "trappeur",
+   "gardien_du_roi",
+   "mur_de_glace"
+  ],
+  "uncommon": [
+   "illusionniste",
+   "telekinesiste",
+   "aimant",
+   "anti_cc"
+  ],
+  "rare": [
+   "purificateur",
+   "sprinteur",
+   "sauteur",
+   "chargeur"
+  ]
+ },
+ "drawWeights": {
+  "1": {
+   "common": 60,
+   "uncommon": 35,
+   "rare": 5
+  },
+  "2": {
+   "common": 40,
+   "uncommon": 45,
+   "rare": 15
+  },
+  "3": {
+   "common": 25,
+   "uncommon": 45,
+   "rare": 30
+  }
+ },
+ "barracksWeights": {
+  "common": 30,
+  "uncommon": 45,
+  "rare": 25
+ },
+ "archetypes": {
+  "mur": {
+   "name": "Le Mur",
+   "king": "roi_indomptable",
+   "units": [
+    "seisme",
+    "anti_cc",
+    "purificateur",
+    "mur_de_glace",
+    "gardien_du_roi"
+   ]
+  },
+  "meute": {
+   "name": "La Meute",
+   "king": "roi_stratege",
+   "units": [
+    "sprinteur",
+    "sauteur",
+    "chargeur",
+    "messager",
+    "illusionniste"
+   ]
+  },
+  "cachot": {
+   "name": "Le Cachot",
+   "king": "roi_cataclysmique",
+   "units": [
+    "mage_chaine",
+    "trappeur",
+    "provocateur",
+    "telekinesiste",
+    "mur_de_glace"
+   ]
+  },
+  "banque": {
+   "name": "La Banque",
+   "king": "roi_economiste",
+   "units": [
+    "invocateur_energie",
+    "aimant",
+    "seisme",
+    "gardien_du_roi",
+    "anti_cc"
+   ]
+  },
+  "intrigue": {
+   "name": "L'Intrigue",
+   "king": "roi_diplomate",
+   "units": [
+    "illusionniste",
+    "insaisissable",
+    "telekinesiste",
+    "purificateur",
+    "mage_chaine"
+   ]
+  },
+  "siege": {
+   "name": "Le Siège",
+   "king": "roi_indomptable",
+   "units": [
+    "chargeur",
+    "aimant",
+    "mur_de_glace",
+    "gardien_du_roi",
+    "provocateur"
+   ]
+  }
+ },
+ "difficulty": {
+  "1": {
+   "rows": {
+    "1": [
+     "R5",
+     0,
+     2
     ],
-    "uncommon": [
-      "illusionniste",
-      "telekinesiste",
-      "aimant",
-      "anti_cc"
+    "2": [
+     "R5",
+     0,
+     2
     ],
-    "rare": [
-      "purificateur",
-      "sprinteur",
-      "sauteur",
-      "chargeur"
+    "3": [
+     "R6",
+     0,
+     2
+    ],
+    "4": [
+     "R6",
+     0,
+     2
+    ],
+    "5": [
+     "R6",
+     0,
+     2
     ]
+   },
+   "elite": [
+    "R7",
+    1,
+    2
+   ],
+   "boss": [
+    "R8",
+    1,
+    3
+   ]
   },
-  "drawWeights": {
-    "1": {
-      "common": 60,
-      "uncommon": 35,
-      "rare": 5
-    },
-    "2": {
-      "common": 40,
-      "uncommon": 45,
-      "rare": 15
-    },
-    "3": {
-      "common": 25,
-      "uncommon": 45,
-      "rare": 30
-    }
-  },
-  "barracksWeights": {
-    "common": 30,
-    "uncommon": 45,
-    "rare": 25
-  },
-  "archetypes": {
-    "mur": {
-      "name": "Le Mur",
-      "king": "roi_indomptable",
-      "units": [
-        "seisme",
-        "anti_cc",
-        "purificateur",
-        "mur_de_glace",
-        "gardien_du_roi"
-      ]
-    },
-    "meute": {
-      "name": "La Meute",
-      "king": "roi_stratege",
-      "units": [
-        "sprinteur",
-        "sauteur",
-        "chargeur",
-        "messager",
-        "illusionniste"
-      ]
-    },
-    "cachot": {
-      "name": "Le Cachot",
-      "king": "roi_cataclysmique",
-      "units": [
-        "mage_chaine",
-        "trappeur",
-        "provocateur",
-        "telekinesiste",
-        "mur_de_glace"
-      ]
-    },
-    "banque": {
-      "name": "La Banque",
-      "king": "roi_economiste",
-      "units": [
-        "invocateur_energie",
-        "aimant",
-        "seisme",
-        "gardien_du_roi",
-        "anti_cc"
-      ]
-    },
-    "intrigue": {
-      "name": "L'Intrigue",
-      "king": "roi_diplomate",
-      "units": [
-        "illusionniste",
-        "insaisissable",
-        "telekinesiste",
-        "purificateur",
-        "mage_chaine"
-      ]
-    },
-    "siege": {
-      "name": "Le Siège",
-      "king": "roi_indomptable",
-      "units": [
-        "chargeur",
-        "aimant",
-        "mur_de_glace",
-        "gardien_du_roi",
-        "provocateur"
-      ]
-    }
-  },
-  "difficulty": {
-    "1": {
-      "rows": {
-        "1": [
-          "R5",
-          0,
-          2
-        ],
-        "2": [
-          "R5",
-          0,
-          2
-        ],
-        "3": [
-          "R6",
-          0,
-          2
-        ],
-        "4": [
-          "R6",
-          0,
-          2
-        ],
-        "5": [
-          "R6",
-          0,
-          2
-        ]
-      },
-      "elite": [
-        "R7",
-        1,
-        2
-      ],
-      "boss": [
-        "R8",
-        1,
-        3
-      ]
-    },
-    "2": {
-      "rows": {
-        "1": [
-          "R7",
-          1,
-          2
-        ],
-        "2": [
-          "R7",
-          1,
-          2
-        ],
-        "3": [
-          "R7",
-          1,
-          2
-        ],
-        "4": [
-          "R8",
-          1,
-          2
-        ],
-        "5": [
-          "R8",
-          1,
-          2
-        ]
-      },
-      "elite": [
-        "R9",
-        1,
-        3
-      ],
-      "boss": [
-        "R9",
-        2,
-        3
-      ]
-    },
-    "3": {
-      "rows": {
-        "1": [
-          "R9",
-          1,
-          3
-        ],
-        "2": [
-          "R9",
-          1,
-          3
-        ],
-        "3": [
-          "R9",
-          1,
-          3
-        ],
-        "4": [
-          "R9",
-          1,
-          3
-        ],
-        "5": [
-          "R9",
-          1,
-          3
-        ]
-      },
-      "elite": [
-        "R9",
-        2,
-        3
-      ],
-      "boss": [
-        "R9",
-        2,
-        4
-      ]
-    }
-  },
-  "bosses": {
-    "gardien": {
-      "name": "Le Gardien de la Fosse",
-      "king": "roi_cataclysmique",
-      "units": [
-        "mur_de_glace",
-        "aimant",
-        "provocateur",
-        "gardien_du_roi"
-      ],
-      "place": "Les Oubliettes",
-      "first": 1,
-      "terrain": {
-        "front": 3
-      },
-      "mods": [],
-      "affixes": [],
-      "rule": "Trois murs de glace permanents se dressent devant son Roi.",
-      "phase2": {
-        "text": "La Fosse se referme : le pouvoir du Roi Liche est réinitialisé et il gagne 2 mana.",
-        "effects": [
-          {
-            "op": "resetOnce",
-            "who": "king"
-          },
-          {
-            "op": "addMana",
-            "n": 2
-          }
-        ]
-      }
-    },
-    "chancelier": {
-      "name": "Le Chancelier sans visage",
-      "king": "roi_diplomate",
-      "units": [
-        "illusionniste",
-        "telekinesiste",
-        "mage_chaine",
-        "anti_cc"
-      ],
-      "place": "La Salle du Conseil",
-      "first": 0,
-      "terrain": {
-        "fog": true
-      },
-      "mods": [
-        "brouillard"
-      ],
-      "affixes": [
-        "embuscade"
-      ],
-      "rule": "Embuscade (il place après vous) et Brouillard.",
-      "phase2": {
-        "text": "Intrigue : deux de vos unités tirées au hasard échangent leur place ; le pouvoir du Roi Diplomate coûte 0 jusqu'à la fin du combat.",
-        "effects": [
-          {
-            "op": "swapPieces",
-            "who": "enemy",
-            "n": 2
-          },
-          {
-            "op": "setSkillCost",
-            "who": "king",
-            "n": 0
-          }
-        ]
-      }
-    },
-    "seigneur": {
-      "name": "Le Seigneur du Donjon",
-      "king": "roi_economiste",
-      "units": [
-        "mage_chaine",
-        "chargeur",
-        "sauteur",
-        "seisme"
-      ],
-      "place": "Le Trône vide",
-      "first": 1,
-      "terrain": {
-        "mana": [
-          20,
-          27
-        ]
-      },
-      "mods": [
-        "mana"
-      ],
-      "affixes": [],
-      "maxMana": 7,
-      "rule": "Deux cases de mana au centre, à son profit : il place ses unités en premier.",
-      "phase2": {
-        "text": "Banqueroute : toutes ses unités récupèrent le bouclier et son Roi gagne 3 mana (réserve de 7).",
-        "effects": [
-          {
-            "op": "grantShield",
-            "who": "units"
-          },
-          {
-            "op": "addMana",
-            "n": 3
-          }
-        ]
-      }
-    }
-  },
-  "rooms": {
-    "combat": {
-      "label": "Combat",
-      "icon": "⚔"
-    },
-    "elite": {
-      "label": "Élite",
-      "icon": "☠"
-    },
-    "event": {
-      "label": "Événement",
-      "icon": "?"
-    },
-    "camp": {
-      "label": "Camp",
-      "icon": "♨"
-    },
-    "shop": {
-      "label": "Marchand",
-      "icon": "◈"
-    },
-    "barracks": {
-      "label": "Caserne",
-      "icon": "⚑"
-    },
-    "chest": {
-      "label": "Coffre",
-      "icon": "▣"
-    },
-    "puzzle": {
-      "label": "Énigme",
-      "icon": "♞"
-    },
-    "boss": {
-      "label": "Boss",
-      "icon": "♛"
-    }
-  },
-  "encounters": {
-    "modifierChance": 0.35,
-    "affixChance": 0.45,
-    "act3SecondModifierChance": 0.3,
-    "eliteAffixes": 2,
-    "manaCells": [
-      20,
-      27
+  "2": {
+   "rows": {
+    "1": [
+     "R7",
+     1,
+     2
     ],
-    "timerShort": 30,
-    "tide": {
-      "every": 3,
-      "order": [
-        [
-          0,
-          5
-        ],
-        [
-          1,
-          4
-        ]
-      ]
-    },
-    "incompatible": [
-      [
-        "couloir",
-        "maree"
-      ],
-      [
-        "murs",
-        "couloir"
-      ]
+    "2": [
+     "R7",
+     1,
+     2
+    ],
+    "3": [
+     "R7",
+     1,
+     2
+    ],
+    "4": [
+     "R8",
+     1,
+     2
+    ],
+    "5": [
+     "R8",
+     1,
+     2
     ]
+   },
+   "elite": [
+    "R9",
+    1,
+    3
+   ],
+   "boss": [
+    "R9",
+    2,
+    3
+   ]
   },
-  "modifiers": {
-    "brouillard": {
-      "name": "Brouillard",
-      "text": "Les unités adverses à plus de 3 cases de vos unités sont cachées. L'ordinateur, lui, voit tout."
-    },
-    "murs": {
-      "name": "Murs aléatoires",
-      "text": "4 à 6 cases bloquées en terrain neutre, symétriques."
-    },
-    "mana": {
-      "name": "Cases de mana",
-      "text": "Deux cases au centre donnent +1 mana en début de tour à leur occupant, à vous comme à l'ennemi."
-    },
-    "couloir": {
-      "name": "Couloir",
-      "text": "Les colonnes de bord sont bloquées en terrain neutre : le centre se resserre."
-    },
-    "maree": {
-      "name": "Marée",
-      "text": "Toutes les 3 tours, deux colonnes de bord se ferment pour de bon, de l'extérieur vers le centre."
-    },
-    "pieges": {
-      "name": "Pièges cachés",
-      "text": "6 pièges invisibles dans le terrain neutre : la première pièce qui marche dessus est immobilisée."
-    },
-    "chrono": {
-      "name": "Chrono court",
-      "text": "Vous n'avez que 30 s par tour au lieu de 60 s."
-    }
+  "3": {
+   "rows": {
+    "1": [
+     "R9",
+     1,
+     3
+    ],
+    "2": [
+     "R9",
+     1,
+     3
+    ],
+    "3": [
+     "R9",
+     1,
+     3
+    ],
+    "4": [
+     "R9",
+     1,
+     3
+    ],
+    "5": [
+     "R9",
+     1,
+     3
+    ]
+   },
+   "elite": [
+    "R9",
+    2,
+    3
+   ],
+   "boss": [
+    "R9",
+    2,
+    4
+   ]
+  }
+ },
+ "bosses": {
+  "gardien": {
+   "name": "Le Gardien de la Fosse",
+   "king": "roi_cataclysmique",
+   "units": [
+    "mur_de_glace",
+    "aimant",
+    "provocateur",
+    "gardien_du_roi"
+   ],
+   "place": "Les Oubliettes",
+   "first": 1,
+   "terrain": {
+    "front": 3
+   },
+   "mods": [],
+   "affixes": [],
+   "rule": "Trois murs de glace permanents se dressent devant son Roi.",
+   "phase2": {
+    "text": "La Fosse se referme : le pouvoir du Roi Liche est réinitialisé et il gagne 2 mana.",
+    "effects": [
+     {
+      "op": "resetOnce",
+      "who": "king"
+     },
+     {
+      "op": "addMana",
+      "n": 2
+     }
+    ]
+   }
   },
-  "affixes": {
-    "blinde": {
-      "name": "Blindé",
-      "text": "Toute l'équipe ennemie (hors Roi) commence avec un bouclier : sa première immobilisation est annulée."
-    },
-    "hatif": {
-      "name": "Hâtif",
-      "text": "Toute l'équipe ennemie a +1 déplacement à son premier tour."
-    },
-    "fantomatique": {
-      "name": "Fantomatique",
-      "text": "Une unité ennemie commence fantôme. Seule une attaque ou une compétence de sa part lève le statut : se déplacer ne le lève pas."
-    },
-    "enchaine": {
-      "name": "Enchaîné",
-      "text": "Une de vos unités, tirée au hasard, commence immobilisée. Sans effet si vous n'avez que 2 unités."
-    },
-    "riche": {
-      "name": "Riche",
-      "text": "L'ennemi commence avec +1 mana. Pas de bonus d'or."
-    },
-    "sans_pitie": {
-      "name": "Sans pitié",
-      "text": "L'IA ennemie monte d'un niveau (à Challenger, elle gagne +1 mana à la place)."
-    },
-    "embuscade": {
-      "name": "Embuscade",
-      "text": "L'ennemi joue en second : il place ses unités après vous, en voyant votre placement."
-    },
-    "garde": {
-      "name": "Garde royale",
-      "text": "Le Roi ennemi a 1 PV de plus."
-    }
+  "chancelier": {
+   "name": "Le Chancelier sans visage",
+   "king": "roi_diplomate",
+   "units": [
+    "illusionniste",
+    "telekinesiste",
+    "mage_chaine",
+    "anti_cc"
+   ],
+   "place": "La Salle du Conseil",
+   "first": 0,
+   "terrain": {
+    "fog": true
+   },
+   "mods": [
+    "brouillard"
+   ],
+   "affixes": [
+    "embuscade"
+   ],
+   "rule": "Embuscade (il place après vous) et Brouillard.",
+   "phase2": {
+    "text": "Intrigue : deux de vos unités tirées au hasard échangent leur place ; le pouvoir du Roi Diplomate coûte 0 jusqu'à la fin du combat.",
+    "effects": [
+     {
+      "op": "swapPieces",
+      "who": "enemy",
+      "n": 2
+     },
+     {
+      "op": "setSkillCost",
+      "who": "king",
+      "n": 0
+     }
+    ]
+   }
   },
-  "relicRarity": {
-    "common": "commun",
-    "uncommon": "peu commun",
-    "rare": "rare",
-    "epic": "épique",
-    "legendary": "légendaire",
-    "cursed": "maudit"
+  "seigneur": {
+   "name": "Le Seigneur du Donjon",
+   "king": "roi_economiste",
+   "units": [
+    "mage_chaine",
+    "chargeur",
+    "sauteur",
+    "seisme"
+   ],
+   "place": "Le Trône vide",
+   "first": 1,
+   "terrain": {
+    "mana": [
+     20,
+     27
+    ]
+   },
+   "mods": [
+    "mana"
+   ],
+   "affixes": [],
+   "maxMana": 7,
+   "rule": "Deux cases de mana au centre, à son profit : il place ses unités en premier.",
+   "phase2": {
+    "text": "Banqueroute : toutes ses unités récupèrent le bouclier et son Roi gagne 3 mana (réserve de 7).",
+    "effects": [
+     {
+      "op": "grantShield",
+      "who": "units"
+     },
+     {
+      "op": "addMana",
+      "n": 3
+     }
+    ]
+   }
+  }
+ },
+ "rooms": {
+  "combat": {
+   "label": "Combat",
+   "icon": "⚔"
   },
-  "relics": {
-    "reserve_mana": {
-      "rarity": "common",
-      "name": "Réserve de mana",
-      "text": "+2 mana au premier tour.",
-      "fx": {
-        "mana": 2
-      }
-    },
-    "elixir": {
-      "rarity": "common",
-      "name": "Élixir",
-      "text": "+1 mana au premier tour.",
-      "fx": {
-        "mana": 1
-      }
-    },
-    "bourse": {
-      "rarity": "common",
-      "name": "Bourse",
-      "text": "+30 % d'or sur tous vos gains.",
-      "fx": {
-        "goldPct": 30
-      }
-    },
-    "lanterne": {
-      "rarity": "common",
-      "name": "Lanterne",
-      "text": "Les salles sont visibles une rangée plus loin sur la carte.",
-      "fx": {
-        "visibleRows": 1
-      }
-    },
-    "sablier": {
-      "rarity": "common",
-      "name": "Sablier",
-      "text": "+15 s à chacun de vos tours.",
-      "fx": {
-        "timer": 15
-      }
-    },
-    "crochet": {
-      "rarity": "common",
-      "name": "Crochet",
-      "text": "Les coffres ne sont jamais piégés.",
-      "fx": {
-        "noTrap": true
-      }
-    },
-    "cuirasse": {
-      "rarity": "uncommon",
-      "name": "Cuirasse",
-      "text": "Votre Roi a 3 PV.",
-      "fx": {
-        "kingHp": 1
-      }
-    },
-    "jeton_or": {
-      "rarity": "uncommon",
-      "name": "Jeton d'or",
-      "text": "+1 jeton de mana par combat.",
-      "fx": {
-        "token": 1
-      }
-    },
-    "amulette": {
-      "rarity": "uncommon",
-      "name": "Amulette de glace",
-      "text": "Votre Roi ignore sa première immobilisation à chaque combat.",
-      "fx": {
-        "kingShield": true
-      }
-    },
-    "carnet": {
-      "rarity": "uncommon",
-      "name": "Carnet de tactique",
-      "text": "Avant le premier tour, vous pouvez échanger la place de deux de vos unités.",
-      "fx": {
-        "carnet": true
-      }
-    },
-    "etendard": {
-      "rarity": "uncommon",
-      "name": "Étendard",
-      "text": "Une unité de votre choix commence avec un bouclier.",
-      "fx": {
-        "standard": true
-      }
-    },
-    "encensoir": {
-      "rarity": "uncommon",
-      "name": "Encensoir",
-      "text": "Votre première compétence de chaque combat coûte 1 mana de moins (minimum 1).",
-      "fx": {
-        "incense": 1
-      }
-    },
-    "epine": {
-      "rarity": "rare",
-      "name": "Épine du Roi",
-      "text": "Quand votre Roi perd 1 PV, les ennemis adjacents sont immobilisés.",
-      "fx": {
-        "thorns": 1
-      }
-    },
-    "trefle": {
-      "rarity": "rare",
-      "name": "Trèfle",
-      "text": "Vos choix de récompense proposent 4 options au lieu de 3.",
-      "fx": {
-        "choices": 1
-      }
-    },
-    "cape": {
-      "rarity": "rare",
-      "name": "Cape d'ombre",
-      "text": "Toute votre équipe commence en fantôme.",
-      "fx": {
-        "teamGhost": true
-      }
-    },
-    "rouage": {
-      "rarity": "rare",
-      "name": "Rouage doré",
-      "text": "Votre réserve de mana monte à 7.",
-      "fx": {
-        "maxMana": 7
-      }
-    },
-    "chaine_brisee": {
-      "rarity": "rare",
-      "name": "Chaîne brisée",
-      "text": "La première fois de chaque combat qu'une de vos unités est immobilisée, elle est libérée à la fin du tour adverse.",
-      "fx": {
-        "chain": 1
-      }
-    },
-    "phylactere": {
-      "rarity": "rare",
-      "name": "Phylactère",
-      "text": "Sursis à usage unique : quand votre Roi perdrait son dernier PV, il revient avec 1 PV (une fois par combat).",
-      "fx": {
-        "sursis": "phylactere"
-      }
-    },
-    "grand_phylactere": {
-      "rarity": "epic",
-      "name": "Grand Phylactère",
-      "text": "Sursis à usage unique : quand votre Roi perdrait son dernier PV, il revient avec 2 PV (une fois par combat).",
-      "fx": {
-        "sursis": "grand"
-      },
-      "source": "boss2"
-    },
-    "coeur_pierre": {
-      "rarity": "epic",
-      "name": "Cœur de pierre",
-      "text": "Votre Roi a +1 PV, mais vous perdez 1 mana au premier tour.",
-      "fx": {
-        "kingHp": 1,
-        "mana": -1
-      }
-    },
-    "banniere": {
-      "rarity": "epic",
-      "name": "Bannière",
-      "text": "Deux de vos unités tirées au hasard commencent avec un bouclier.",
-      "fx": {
-        "bannerShields": 2
-      }
-    },
-    "grimoire": {
-      "rarity": "epic",
-      "name": "Grimoire des Rois",
-      "text": "Le pouvoir du Roi Stratège ou du Roi Liche est utilisable deux fois ; celui du Roi Diplomate coûte 1 mana de moins.",
-      "fx": {
-        "grimoire": true
-      },
-      "requires": [
-        "roi_stratege",
-        "roi_cataclysmique",
-        "roi_diplomate"
-      ]
-    },
-    "sceptre": {
-      "rarity": "legendary",
-      "name": "Sceptre du Roi déchu",
-      "text": "Une fois par combat, gagnez 3 mana à tout moment de votre tour.",
-      "fx": {
-        "sceptre": 3
-      }
-    },
-    "egide": {
-      "rarity": "legendary",
-      "name": "Égide du Premier Roi",
-      "text": "La première fois de chaque combat que votre Roi devrait perdre 1 PV, il n'en perd pas.",
-      "fx": {
-        "aegis": 1
-      }
-    },
-    "pacte": {
-      "rarity": "cursed",
-      "name": "Pacte du Marchand",
-      "text": "+3 mana au premier tour, mais l'ennemi commence avec +1 mana.",
-      "fx": {
-        "mana": 3,
-        "foeMana": 1
-      },
-      "tier": "rare"
-    },
-    "couronne": {
-      "rarity": "cursed",
-      "name": "Couronne d'épines",
-      "text": "Votre Roi a +1 PV, mais chaque ennemi reçoit un affixe de plus.",
-      "fx": {
-        "kingHp": 1,
-        "extraAffix": 1
-      },
-      "tier": "epic"
-    },
-    "oeil": {
-      "rarity": "cursed",
-      "name": "Œil de la Fosse",
-      "text": "Toute la carte de l'acte est révélée, mais un combat sur deux a du Brouillard.",
-      "fx": {
-        "reveal": true,
-        "fogHalf": true
-      },
-      "tier": "rare"
-    }
+  "elite": {
+   "label": "Élite",
+   "icon": "☠"
   },
-  "marks": {
-    "max": 2,
-    "offers": 2,
-    "list": {
-      "vif": {
-        "name": "Vif",
-        "text": "+1 déplacement au premier tour de l'unité."
-      },
-      "allonge": {
-        "name": "Allonge",
-        "text": "+1 de portée pour sa compétence.",
-        "units": [
-          "mur_de_glace",
-          "telekinesiste",
-          "mage_chaine",
-          "illusionniste"
-        ]
-      },
-      "econome": {
-        "name": "Économe",
-        "text": "Sa compétence coûte 1 mana de moins (minimum 1).",
-        "units": [
-          "seisme",
-          "chargeur",
-          "provocateur",
-          "aimant",
-          "mur_de_glace",
-          "trappeur",
-          "telekinesiste",
-          "mage_chaine",
-          "gardien_du_roi",
-          "purificateur",
-          "messager",
-          "sauteur",
-          "illusionniste",
-          "anti_cc"
-        ]
-      },
-      "veilleur": {
-        "name": "Veilleur",
-        "text": "Commence le combat en fantôme."
-      },
-      "bouclier": {
-        "name": "Bouclier",
-        "text": "Commence le combat avec un bouclier."
-      },
-      "vampire": {
-        "name": "Vampire",
-        "text": "Quand l'unité touche le Roi ennemi, vous gagnez 1 mana (une fois par tour)."
-      },
-      "relance": {
-        "name": "Relance",
-        "text": "Une fois par combat, sa compétence peut être relancée sans attendre la recharge.",
-        "units": [
-          "provocateur",
-          "aimant",
-          "mur_de_glace",
-          "trappeur",
-          "telekinesiste",
-          "purificateur",
-          "invocateur_energie",
-          "anti_cc",
-          "sauteur",
-          "insaisissable"
-        ]
-      }
-    }
+  "event": {
+   "label": "Événement",
+   "icon": "?"
   },
-  "consumables": {
-    "max": 3,
-    "price": 35,
-    "list": {
-      "potion": {
-        "name": "Potion de soin",
-        "text": "Votre Roi regagne 1 PV (jamais au-delà de son maximum de départ).",
-        "target": null
-      },
-      "brume": {
-        "name": "Fiole de brume",
-        "text": "Toute votre équipe devient fantôme (jusqu'à sa prochaine attaque ou compétence).",
-        "target": null
-      },
-      "chaine": {
-        "name": "Chaîne d'argent",
-        "text": "Immobilise un ennemi à 3 cases ou moins, en ligne droite et sans obstacle.",
-        "target": "enemy"
-      },
-      "liberation": {
-        "name": "Libération",
-        "text": "Libère une de vos unités immobilisées.",
-        "target": "ally"
-      },
-      "sceau": {
-        "name": "Sceau",
-        "text": "Une de vos unités gagne un bouclier.",
-        "target": "ally"
-      },
-      "sablier_poche": {
-        "name": "Sablier de poche",
-        "text": "+15 s sur votre tour en cours.",
-        "target": null
-      }
-    }
+  "camp": {
+   "label": "Camp",
+   "icon": "♨"
   },
   "shop": {
-    "units": 2,
-    "relics": 2,
-    "consumables": 2,
-    "price": {
-      "unit": {
-        "common": 50,
-        "uncommon": 80,
-        "rare": 130
-      },
-      "relic": {
-        "common": 60,
-        "uncommon": 100,
-        "rare": 160,
-        "epic": 240
-      },
-      "consumable": 35,
-      "cursedDiscount": 0.4
-    },
-    "relicWeights": {
-      "1": {
-        "common": 45,
-        "uncommon": 40,
-        "rare": 15
-      },
-      "2": {
-        "common": 30,
-        "uncommon": 40,
-        "rare": 30
-      },
-      "3": {
-        "common": 20,
-        "uncommon": 35,
-        "rare": 45
-      }
-    },
-    "epicChanceAct3": 0.1,
-    "cursedChance": 0.15,
-    "cursedFromAct": 2,
-    "reroll": {
-      "base": 25,
-      "step": 25
-    },
-    "removeCurse": 80,
-    "sursis": {
-      "rejeu": 250,
-      "phylactere": 150,
-      "grand": 250
-    }
+   "label": "Marchand",
+   "icon": "◈"
   },
-  "loot": {
-    "choices": 3,
-    "relicSkipGold": 30,
-    "elite": {
-      "1": {
-        "rare": 85,
-        "epic": 15
-      },
-      "2": {
-        "rare": 80,
-        "epic": 20
-      },
-      "3": {
-        "rare": 60,
-        "epic": 35,
-        "legendary": 5
-      }
-    },
-    "boss": {
-      "1": {
-        "epic": 100
-      },
-      "2": {
-        "epic": 60,
-        "legendary": 40
-      }
-    },
-    "chest": {
-      "uncommon": 65,
-      "rare": 35
-    }
+  "barracks": {
+   "label": "Caserne",
+   "icon": "⚑"
   },
   "chest": {
-    "trapChance": 0.25,
-    "curse": "chaines"
+   "label": "Coffre",
+   "icon": "▣"
   },
-  "curses": {
-    "chaines": {
-      "name": "Chaînes",
-      "text": "Une de vos unités tirée au hasard commence immobilisée.",
-      "left": 2
-    }
+  "puzzle": {
+   "label": "Énigme",
+   "icon": "♞"
+  },
+  "boss": {
+   "label": "Boss",
+   "icon": "♛"
   }
+ },
+ "encounters": {
+  "modifierChance": 0.35,
+  "affixChance": 0.45,
+  "act3SecondModifierChance": 0.3,
+  "eliteAffixes": 2,
+  "manaCells": [
+   20,
+   27
+  ],
+  "timerShort": 30,
+  "tide": {
+   "every": 3,
+   "order": [
+    [
+     0,
+     5
+    ],
+    [
+     1,
+     4
+    ]
+   ]
+  },
+  "incompatible": [
+   [
+    "couloir",
+    "maree"
+   ],
+   [
+    "murs",
+    "couloir"
+   ]
+  ]
+ },
+ "modifiers": {
+  "brouillard": {
+   "name": "Brouillard",
+   "text": "Les unités adverses à plus de 3 cases de vos unités sont cachées. L'ordinateur, lui, voit tout."
+  },
+  "murs": {
+   "name": "Murs aléatoires",
+   "text": "4 à 6 cases bloquées en terrain neutre, symétriques."
+  },
+  "mana": {
+   "name": "Cases de mana",
+   "text": "Deux cases au centre donnent +1 mana en début de tour à leur occupant, à vous comme à l'ennemi."
+  },
+  "couloir": {
+   "name": "Couloir",
+   "text": "Les colonnes de bord sont bloquées en terrain neutre : le centre se resserre."
+  },
+  "maree": {
+   "name": "Marée",
+   "text": "Toutes les 3 tours, deux colonnes de bord se ferment pour de bon, de l'extérieur vers le centre."
+  },
+  "pieges": {
+   "name": "Pièges cachés",
+   "text": "6 pièges invisibles dans le terrain neutre : la première pièce qui marche dessus est immobilisée."
+  },
+  "chrono": {
+   "name": "Chrono court",
+   "text": "Vous n'avez que 30 s par tour au lieu de 60 s."
+  }
+ },
+ "affixes": {
+  "blinde": {
+   "name": "Blindé",
+   "text": "Toute l'équipe ennemie (hors Roi) commence avec un bouclier : sa première immobilisation est annulée."
+  },
+  "hatif": {
+   "name": "Hâtif",
+   "text": "Toute l'équipe ennemie a +1 déplacement à son premier tour."
+  },
+  "fantomatique": {
+   "name": "Fantomatique",
+   "text": "Une unité ennemie commence fantôme. Seule une attaque ou une compétence de sa part lève le statut : se déplacer ne le lève pas."
+  },
+  "enchaine": {
+   "name": "Enchaîné",
+   "text": "Une de vos unités, tirée au hasard, commence immobilisée. Sans effet si vous n'avez que 2 unités."
+  },
+  "riche": {
+   "name": "Riche",
+   "text": "L'ennemi commence avec +1 mana. Pas de bonus d'or."
+  },
+  "sans_pitie": {
+   "name": "Sans pitié",
+   "text": "L'IA ennemie monte d'un niveau (à Challenger, elle gagne +1 mana à la place)."
+  },
+  "embuscade": {
+   "name": "Embuscade",
+   "text": "L'ennemi joue en second : il place ses unités après vous, en voyant votre placement."
+  },
+  "garde": {
+   "name": "Garde royale",
+   "text": "Le Roi ennemi a 1 PV de plus."
+  }
+ },
+ "relicRarity": {
+  "common": "commun",
+  "uncommon": "peu commun",
+  "rare": "rare",
+  "epic": "épique",
+  "legendary": "légendaire",
+  "cursed": "maudit"
+ },
+ "relics": {
+  "reserve_mana": {
+   "rarity": "common",
+   "name": "Réserve de mana",
+   "text": "+2 mana au premier tour.",
+   "fx": {
+    "mana": 2
+   }
+  },
+  "elixir": {
+   "rarity": "common",
+   "name": "Élixir",
+   "text": "+1 mana au premier tour.",
+   "fx": {
+    "mana": 1
+   }
+  },
+  "bourse": {
+   "rarity": "common",
+   "name": "Bourse",
+   "text": "+30 % d'or sur tous vos gains.",
+   "fx": {
+    "goldPct": 30
+   }
+  },
+  "lanterne": {
+   "rarity": "common",
+   "name": "Lanterne",
+   "text": "Les salles sont visibles une rangée plus loin sur la carte.",
+   "fx": {
+    "visibleRows": 1
+   }
+  },
+  "sablier": {
+   "rarity": "common",
+   "name": "Sablier",
+   "text": "+15 s à chacun de vos tours.",
+   "fx": {
+    "timer": 15
+   }
+  },
+  "crochet": {
+   "rarity": "common",
+   "name": "Crochet",
+   "text": "Les coffres ne sont jamais piégés.",
+   "fx": {
+    "noTrap": true
+   }
+  },
+  "cuirasse": {
+   "rarity": "uncommon",
+   "name": "Cuirasse",
+   "text": "Votre Roi a 3 PV.",
+   "fx": {
+    "kingHp": 1
+   }
+  },
+  "jeton_or": {
+   "rarity": "uncommon",
+   "name": "Jeton d'or",
+   "text": "+1 jeton de mana par combat.",
+   "fx": {
+    "token": 1
+   }
+  },
+  "amulette": {
+   "rarity": "uncommon",
+   "name": "Amulette de glace",
+   "text": "Votre Roi ignore sa première immobilisation à chaque combat.",
+   "fx": {
+    "kingShield": true
+   }
+  },
+  "carnet": {
+   "rarity": "uncommon",
+   "name": "Carnet de tactique",
+   "text": "Avant le premier tour, vous pouvez échanger la place de deux de vos unités.",
+   "fx": {
+    "carnet": true
+   }
+  },
+  "etendard": {
+   "rarity": "uncommon",
+   "name": "Étendard",
+   "text": "Une unité de votre choix commence avec un bouclier.",
+   "fx": {
+    "standard": true
+   }
+  },
+  "encensoir": {
+   "rarity": "uncommon",
+   "name": "Encensoir",
+   "text": "Votre première compétence de chaque combat coûte 1 mana de moins (minimum 1).",
+   "fx": {
+    "incense": 1
+   }
+  },
+  "epine": {
+   "rarity": "rare",
+   "name": "Épine du Roi",
+   "text": "Quand votre Roi perd 1 PV, les ennemis adjacents sont immobilisés.",
+   "fx": {
+    "thorns": 1
+   }
+  },
+  "trefle": {
+   "rarity": "rare",
+   "name": "Trèfle",
+   "text": "Vos choix de récompense proposent 4 options au lieu de 3.",
+   "fx": {
+    "choices": 1
+   }
+  },
+  "cape": {
+   "rarity": "rare",
+   "name": "Cape d'ombre",
+   "text": "Toute votre équipe commence en fantôme.",
+   "fx": {
+    "teamGhost": true
+   }
+  },
+  "rouage": {
+   "rarity": "rare",
+   "name": "Rouage doré",
+   "text": "Votre réserve de mana monte à 7.",
+   "fx": {
+    "maxMana": 7
+   }
+  },
+  "chaine_brisee": {
+   "rarity": "rare",
+   "name": "Chaîne brisée",
+   "text": "La première fois de chaque combat qu'une de vos unités est immobilisée, elle est libérée à la fin du tour adverse.",
+   "fx": {
+    "chain": 1
+   }
+  },
+  "phylactere": {
+   "rarity": "rare",
+   "name": "Phylactère",
+   "text": "Sursis à usage unique : quand votre Roi perdrait son dernier PV, il revient avec 1 PV (une fois par combat).",
+   "fx": {
+    "sursis": "phylactere"
+   }
+  },
+  "grand_phylactere": {
+   "rarity": "epic",
+   "name": "Grand Phylactère",
+   "text": "Sursis à usage unique : quand votre Roi perdrait son dernier PV, il revient avec 2 PV (une fois par combat).",
+   "fx": {
+    "sursis": "grand"
+   },
+   "source": "boss2"
+  },
+  "coeur_pierre": {
+   "rarity": "epic",
+   "name": "Cœur de pierre",
+   "text": "Votre Roi a +1 PV, mais vous perdez 1 mana au premier tour.",
+   "fx": {
+    "kingHp": 1,
+    "mana": -1
+   }
+  },
+  "banniere": {
+   "rarity": "epic",
+   "name": "Bannière",
+   "text": "Deux de vos unités tirées au hasard commencent avec un bouclier.",
+   "fx": {
+    "bannerShields": 2
+   }
+  },
+  "grimoire": {
+   "rarity": "epic",
+   "name": "Grimoire des Rois",
+   "text": "Le pouvoir du Roi Stratège ou du Roi Liche est utilisable deux fois ; celui du Roi Diplomate coûte 1 mana de moins.",
+   "fx": {
+    "grimoire": true
+   },
+   "requires": [
+    "roi_stratege",
+    "roi_cataclysmique",
+    "roi_diplomate"
+   ]
+  },
+  "sceptre": {
+   "rarity": "legendary",
+   "name": "Sceptre du Roi déchu",
+   "text": "Une fois par combat, gagnez 3 mana à tout moment de votre tour.",
+   "fx": {
+    "sceptre": 3
+   }
+  },
+  "egide": {
+   "rarity": "legendary",
+   "name": "Égide du Premier Roi",
+   "text": "La première fois de chaque combat que votre Roi devrait perdre 1 PV, il n'en perd pas.",
+   "fx": {
+    "aegis": 1
+   }
+  },
+  "pacte": {
+   "rarity": "cursed",
+   "name": "Pacte du Marchand",
+   "text": "+3 mana au premier tour, mais l'ennemi commence avec +1 mana.",
+   "fx": {
+    "mana": 3,
+    "foeMana": 1
+   },
+   "tier": "rare"
+  },
+  "couronne": {
+   "rarity": "cursed",
+   "name": "Couronne d'épines",
+   "text": "Votre Roi a +1 PV, mais chaque ennemi reçoit un affixe de plus.",
+   "fx": {
+    "kingHp": 1,
+    "extraAffix": 1
+   },
+   "tier": "epic"
+  },
+  "oeil": {
+   "rarity": "cursed",
+   "name": "Œil de la Fosse",
+   "text": "Toute la carte de l'acte est révélée, mais un combat sur deux a du Brouillard.",
+   "fx": {
+    "reveal": true,
+    "fogHalf": true
+   },
+   "tier": "rare"
+  }
+ },
+ "marks": {
+  "max": 2,
+  "offers": 2,
+  "list": {
+   "vif": {
+    "name": "Vif",
+    "text": "+1 déplacement au premier tour de l'unité."
+   },
+   "allonge": {
+    "name": "Allonge",
+    "text": "+1 de portée pour sa compétence.",
+    "units": [
+     "mur_de_glace",
+     "telekinesiste",
+     "mage_chaine",
+     "illusionniste"
+    ]
+   },
+   "econome": {
+    "name": "Économe",
+    "text": "Sa compétence coûte 1 mana de moins (minimum 1).",
+    "units": [
+     "seisme",
+     "chargeur",
+     "provocateur",
+     "aimant",
+     "mur_de_glace",
+     "trappeur",
+     "telekinesiste",
+     "mage_chaine",
+     "gardien_du_roi",
+     "purificateur",
+     "messager",
+     "sauteur",
+     "illusionniste",
+     "anti_cc"
+    ]
+   },
+   "veilleur": {
+    "name": "Veilleur",
+    "text": "Commence le combat en fantôme."
+   },
+   "bouclier": {
+    "name": "Bouclier",
+    "text": "Commence le combat avec un bouclier."
+   },
+   "vampire": {
+    "name": "Vampire",
+    "text": "Quand l'unité touche le Roi ennemi, vous gagnez 1 mana (une fois par tour)."
+   },
+   "relance": {
+    "name": "Relance",
+    "text": "Une fois par combat, sa compétence peut être relancée sans attendre la recharge.",
+    "units": [
+     "provocateur",
+     "aimant",
+     "mur_de_glace",
+     "trappeur",
+     "telekinesiste",
+     "purificateur",
+     "invocateur_energie",
+     "anti_cc",
+     "sauteur",
+     "insaisissable"
+    ]
+   }
+  }
+ },
+ "consumables": {
+  "max": 3,
+  "price": 35,
+  "list": {
+   "potion": {
+    "name": "Potion de soin",
+    "text": "Votre Roi regagne 1 PV (jamais au-delà de son maximum de départ).",
+    "target": null
+   },
+   "brume": {
+    "name": "Fiole de brume",
+    "text": "Toute votre équipe devient fantôme (jusqu'à sa prochaine attaque ou compétence).",
+    "target": null
+   },
+   "chaine": {
+    "name": "Chaîne d'argent",
+    "text": "Immobilise un ennemi à 3 cases ou moins, en ligne droite et sans obstacle.",
+    "target": "enemy"
+   },
+   "liberation": {
+    "name": "Libération",
+    "text": "Libère une de vos unités immobilisées.",
+    "target": "ally"
+   },
+   "sceau": {
+    "name": "Sceau",
+    "text": "Une de vos unités gagne un bouclier.",
+    "target": "ally"
+   },
+   "sablier_poche": {
+    "name": "Sablier de poche",
+    "text": "+15 s sur votre tour en cours.",
+    "target": null
+   }
+  }
+ },
+ "shop": {
+  "units": 2,
+  "relics": 2,
+  "consumables": 2,
+  "price": {
+   "unit": {
+    "common": 50,
+    "uncommon": 80,
+    "rare": 130
+   },
+   "relic": {
+    "common": 60,
+    "uncommon": 100,
+    "rare": 160,
+    "epic": 240
+   },
+   "consumable": 35,
+   "cursedDiscount": 0.4
+  },
+  "relicWeights": {
+   "1": {
+    "common": 45,
+    "uncommon": 40,
+    "rare": 15
+   },
+   "2": {
+    "common": 30,
+    "uncommon": 40,
+    "rare": 30
+   },
+   "3": {
+    "common": 20,
+    "uncommon": 35,
+    "rare": 45
+   }
+  },
+  "epicChanceAct3": 0.1,
+  "cursedChance": 0.15,
+  "cursedFromAct": 2,
+  "reroll": {
+   "base": 25,
+   "step": 25
+  },
+  "removeCurse": 80,
+  "sursis": {
+   "rejeu": 250,
+   "phylactere": 150,
+   "grand": 250
+  }
+ },
+ "loot": {
+  "choices": 3,
+  "relicSkipGold": 30,
+  "elite": {
+   "1": {
+    "rare": 85,
+    "epic": 15
+   },
+   "2": {
+    "rare": 80,
+    "epic": 20
+   },
+   "3": {
+    "rare": 60,
+    "epic": 35,
+    "legendary": 5
+   }
+  },
+  "boss": {
+   "1": {
+    "epic": 100
+   },
+   "2": {
+    "epic": 60,
+    "legendary": 40
+   }
+  },
+  "chest": {
+   "uncommon": 65,
+   "rare": 35
+  }
+ },
+ "chest": {
+  "trapChance": 0.25,
+  "curse": "chaines"
+ },
+ "curses": {
+  "chaines": {
+   "name": "Chaînes",
+   "text": "Une de vos unités tirée au hasard commence immobilisée.",
+   "left": 2
+  },
+  "foule": {
+   "name": "Foule",
+   "text": "L'équipe adverse compte 1 unité de plus (jusqu'à 5).",
+   "left": 3
+  },
+  "faim": {
+   "name": "Faim du vide",
+   "text": "L'ennemi commence avec +1 mana.",
+   "left": 3
+  },
+  "fatigue": {
+   "name": "Fatigue",
+   "text": "−1 mana au premier tour pour vous.",
+   "left": 3
+  },
+  "initiative": {
+   "name": "Initiative volée",
+   "text": "L'ennemi est J1.",
+   "left": 2
+  },
+  "mirage": {
+   "name": "Mirage",
+   "text": "Le prochain élite est un Reflet : le miroir de votre équipe.",
+   "left": null
+  },
+  "poids": {
+   "name": "Poids de l'or",
+   "text": "Tous vos gains d'or baissent de 30 %. Jusqu'à rachat.",
+   "left": null
+  },
+  "marque_dechu": {
+   "name": "Marque du déchu",
+   "text": "Chaque combat normal a 25 % de chances de recevoir un affixe de plus. Jusqu'à rachat.",
+   "left": null
+  }
+ },
+ "blessings": {
+  "ferveur": {
+   "name": "Ferveur",
+   "text": "+1 mana au premier tour.",
+   "left": 5
+  },
+  "vigie": {
+   "name": "Vigie",
+   "text": "Votre Roi commence en ignorant sa première immobilisation.",
+   "left": 4
+  },
+  "foulee": {
+   "name": "Foulée",
+   "text": "+1 déplacement au premier tour pour toute l'équipe.",
+   "left": 4
+  }
+ },
+ "reflet": {
+  "name": "Reflet",
+  "text": "Le miroir de votre équipe : votre Roi, vos unités et vos marques, avec +1 mana.",
+  "mana": 1
+ },
+ "curseMarqueChance": 0.25,
+ "goldWeightPct": -30,
+ "puzzle": {
+  "acts": {
+   "1": [
+    0,
+    130
+   ],
+   "2": [
+    130,
+    220
+   ],
+   "3": [
+    220,
+    999
+   ]
+  },
+  "reward": {
+   "common": 55,
+   "uncommon": 45
+  },
+  "gold": 30
+ },
+ "eventsPerAct": 3,
+ "events": {
+  "autel": {
+   "name": "L'autel du Roi déchu",
+   "text": "Une couronne ébréchée flotte au-dessus d'un autel. L'air est lourd, comme si la pièce vous observait.",
+   "choices": [
+    {
+     "id": "prendre",
+     "label": "Prendre la couronne",
+     "hint": "Relique Rare, mais la malédiction Foule (3 combats).",
+     "fx": [
+      {
+       "relic": {
+        "rare": 1
+       }
+      },
+      {
+       "curse": "foule"
+      }
+     ]
+    },
+    {
+     "id": "briser",
+     "label": "Briser la couronne",
+     "hint": "+80 or.",
+     "fx": [
+      {
+       "gold": 80
+      }
+     ]
+    },
+    {
+     "id": "laisser",
+     "label": "La laisser",
+     "hint": "Rien ne se passe.",
+     "fx": []
+    }
+   ]
+  },
+  "prisonnier": {
+   "name": "Le prisonnier",
+   "text": "Une silhouette enchaînée respire dans une cellule. Elle lève les yeux : elle sait se battre.",
+   "choices": [
+    {
+     "id": "liberer",
+     "label": "La libérer",
+     "hint": "Une unité Peu commune ou Rare vous rejoint, mais le prochain combat devient un élite.",
+     "fx": [
+      {
+       "unit": {
+        "uncommon": 60,
+        "rare": 40
+       },
+       "next": {
+        "elite": true
+       }
+      }
+     ]
+    },
+    {
+     "id": "laisser",
+     "label": "La laisser",
+     "hint": "Rien ne se passe.",
+     "fx": []
+    }
+   ]
+  },
+  "fantome": {
+   "name": "Le joueur d'échecs fantôme",
+   "text": "Un spectre déplace une pièce sur un plateau de brume. Il vous attend.",
+   "choices": [
+    {
+     "id": "jouer",
+     "label": "Jouer une énigme",
+     "hint": "Réussite : relique Peu commune. Échec : malédiction Fatigue (3 combats).",
+     "fx": [
+      {
+       "puzzle": {
+        "win": [
+         {
+          "relic": {
+           "uncommon": 1
+          }
+         }
+        ],
+        "lose": [
+         {
+          "curse": "fatigue"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "refuser",
+     "label": "Refuser",
+     "hint": "Rien ne se passe.",
+     "fx": []
+    }
+   ]
+  },
+  "miroir": {
+   "name": "Le miroir brisé",
+   "text": "Un reflet vous fixe dans les éclats. Il ne cligne jamais des yeux.",
+   "choices": [
+    {
+     "id": "toucher",
+     "label": "Y toucher",
+     "hint": "Le prochain élite est un Reflet de votre équipe, et rapporte une relique Épique.",
+     "fx": [
+      {
+       "reflet": {
+        "epic": true
+       }
+      }
+     ]
+    },
+    {
+     "id": "detourner",
+     "label": "Détourner le regard",
+     "hint": "Rien ne se passe.",
+     "fx": []
+    }
+   ]
+  },
+  "parieur": {
+   "name": "Le parieur",
+   "text": "Un gobelin secoue une bourse. « Doublez votre or, voyageur. Ou perdez-le. »",
+   "choices": [
+    {
+     "id": "miser",
+     "label": "Miser 50 or",
+     "hint": "50 % de gagner 100 or, sinon vous perdez la mise.",
+     "req": 50,
+     "fx": [
+      {
+       "chance": 0.5,
+       "win": [
+        {
+         "gold": 100
+        }
+       ],
+       "lose": [
+        {
+         "gold": -50
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "tout",
+     "label": "Tout miser",
+     "hint": "40 % de doubler votre or, sinon vous perdez tout.",
+     "req": 1,
+     "fx": [
+      {
+       "chance": 0.4,
+       "win": [
+        {
+         "gold": "all"
+        }
+       ],
+       "lose": [
+        {
+         "gold": "-all"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "partir",
+     "label": "Partir",
+     "hint": "Rien ne se passe.",
+     "fx": []
+    }
+   ]
+  },
+  "porte": {
+   "name": "La porte verrouillée",
+   "text": "Une salle fermée par un cadenas rouillé. Quelque chose bouge derrière le bois.",
+   "choices": [
+    {
+     "id": "forcer",
+     "label": "Forcer la porte",
+     "hint": "Malédiction Chaînes (2 combats), puis un coffre Rare.",
+     "fx": [
+      {
+       "curse": "chaines"
+      },
+      {
+       "chestNow": {
+        "rare": 1
+       }
+      }
+     ]
+    },
+    {
+     "id": "cle",
+     "label": "Chercher la clé",
+     "hint": "Le prochain combat reçoit l'affixe Embuscade, puis vous gagnez un coffre Rare.",
+     "fx": [
+      {
+       "next": {
+        "affix": "embuscade"
+       }
+      },
+      {
+       "chestNext": {
+        "rare": 1
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "aveugle": {
+   "name": "Le marchand aveugle",
+   "text": "Il vend sans voir ce qu'il vend. Il jure que tout est précieux.",
+   "choices": [
+    {
+     "id": "acheter",
+     "label": "Acheter à l'aveugle (50 or)",
+     "hint": "Relique Peu commune ou Rare. 20 % de chances qu'elle soit maudite (Faim du vide, 3 combats).",
+     "req": 50,
+     "fx": [
+      {
+       "gold": -50
+      },
+      {
+       "relic": {
+        "uncommon": 55,
+        "rare": 45
+       },
+       "cursed": 0.2
+      }
+     ]
+    },
+    {
+     "id": "partir",
+     "label": "Passer son chemin",
+     "hint": "Rien ne se passe.",
+     "fx": []
+    }
+   ]
+  },
+  "moine": {
+   "name": "Le moine déchu",
+   "text": "Il murmure des prières interdites, les mains tachées d'encre noire.",
+   "choices": [
+    {
+     "id": "confesser",
+     "label": "Se confesser",
+     "hint": "Retire 1 malédiction (ou +20 or si vous n'en avez aucune).",
+     "fx": [
+      {
+       "removeCurse": 20
+      }
+     ]
+    },
+    {
+     "id": "mediter",
+     "label": "Méditer",
+     "hint": "Une marque au choix parmi 2.",
+     "fx": [
+      {
+       "markPick": 2
+      }
+     ]
+    },
+    {
+     "id": "benir",
+     "label": "Se faire bénir",
+     "hint": "Vigie ou Foulée au choix (4 combats).",
+     "fx": [
+      {
+       "pick": {
+        "kind": "bless",
+        "options": [
+         "vigie",
+         "foulee"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "partir",
+     "label": "Partir",
+     "hint": "Rien ne se passe.",
+     "fx": []
+    }
+   ]
+  },
+  "fontaine": {
+   "name": "La fontaine noire",
+   "text": "Une eau d'encre coule sans bruit. Elle sent le fer et la promesse.",
+   "choices": [
+    {
+     "id": "boire",
+     "label": "Boire",
+     "hint": "Ferveur (+1 mana au premier tour, 5 combats) mais la malédiction Initiative volée (2 combats).",
+     "fx": [
+      {
+       "bless": "ferveur"
+      },
+      {
+       "curse": "initiative"
+      }
+     ]
+    },
+    {
+     "id": "refuser",
+     "label": "Ne pas boire",
+     "hint": "Rien ne se passe.",
+     "fx": []
+    }
+   ]
+  },
+  "armurerie": {
+   "name": "L'armurerie oubliée",
+   "text": "Des râteliers couverts de poussière. Certaines armes portent encore des noms.",
+   "choices": [
+    {
+     "id": "marque",
+     "label": "Prendre une marque",
+     "hint": "Une marque au choix parmi 3.",
+     "fx": [
+      {
+       "markPick": 3
+      }
+     ]
+    },
+    {
+     "id": "or",
+     "label": "Fondre le métal",
+     "hint": "+60 or.",
+     "fx": [
+      {
+       "gold": 60
+      }
+     ]
+    }
+   ]
+  }
+ }
 }

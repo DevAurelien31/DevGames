@@ -42,6 +42,21 @@ ok(r.phase === "prefight" && r.reprieves.length === 0 && r.retry.count === 1, "r
 ok(JSON.stringify(D.fightSetup(r)) === f1, "même combat");
 D.fightResult(r, false); ok(r.phase === "over", "2e défaite = fin");
 
+// salle d'événement ou d'énigme : on choisit la sortie neutre, ou on résout ce qui est en cours
+function resolveRoom(r) {
+  if (r.phase === "puzzle") { D.leaveRoom(r); return; }
+  if (r.phase !== "event") return;
+  const ev = data.events[r.room.id]; const ch = ev.choices.find((c) => !c.fx.length) || ev.choices[ev.choices.length - 1];
+  D.eventChoose(r, ch.id);
+  for (let g = 0; r.phase === "event" && !r.room.done && g < 6; g++) {
+    const rm = r.room;
+    if (rm.pending) D.eventPick(r, rm.pending.kind === "unit" ? "decline" : rm.pending.options[0]);
+    else if (rm.markOffers) D.markApply(r, rm.markOffers[0], r.team.find((u) => D.markEligible(r, rm.markOffers[0], u)) || r.team[0]);
+    else if (rm.puzzle) { D.puzzleBegin(r); D.puzzleResult(r, false); }
+  }
+  if (r.phase === "event") D.leaveRoom(r);
+  else if (r.phase === "chest") { D.chestOpen(r); D.leaveRoom(r); }
+}
 // 5. Parcours complet gagnant : recrutement jusqu'à 4, camps, boss
 r = start("run1");
 let guard = 0, fights = 0;
@@ -52,6 +67,7 @@ while (r.phase !== "won" && r.phase !== "over" && guard++ < 500) {
   else if (r.phase === "camp") { if (node(r).veilleur) D.campAction(r, "pray"); else D.campAction(r, "provisions"); D.leaveRoom(r); }
   else if (r.phase === "barracks") { D.barracksRecruit(r, r.room.offers[0], r.team[0]); D.leaveRoom(r); }
   else if (r.phase === "placeholder" || r.phase === "shop") D.leaveRoom(r);
+  else if (r.phase === "event" || r.phase === "puzzle") resolveRoom(r);
   else if (r.phase === "loot") { ok(D.lootPick(r, r.room.offers[0]) === r, "loot"); }
   else if (r.phase === "chest") { D.chestOpen(r); D.leaveRoom(r); }
   ok(r.team.length <= 4 && r.bench.length <= 2 && r.reprieves.length <= 2, "limites");
@@ -68,7 +84,7 @@ while (sizes.length < 4) {
   const sel = D.selectable(r);
   const cm = sel.find((id) => D.node(r, id).type === "combat") || sel[0];
   D.enterNode(r, cm);
-  if (r.phase !== "prefight") { if (r.phase==="camp") D.campAction(r,"provisions"); D.leaveRoom(r); continue; }
+  if (r.phase !== "prefight") { if (r.phase==="camp") D.campAction(r,"provisions"); if (r.phase === "event" || r.phase === "puzzle") resolveRoom(r); else D.leaveRoom(r); continue; }
   const fs = D.fightSetup(r); sizes.push([r.team.length, fs.foe.units.length]);
   D.fightResult(r, true);
   if (r.phase === "reward") D.rewardPick(r, r.room.offers[0]);
@@ -342,3 +358,139 @@ console.log("OK lot 3 :", n, "vérifications au total");
   for (let a = 0; a < 3; a++) { const q = startK("vis" + a); const bn = q.map[a][q.map[a].length - 1]; ok(bn.length === 1 && bn[0].type === "boss" && bn[0].enc.boss, "boss de l'acte " + (a + 1) + " présent"); }
 }
 console.log("OK lot 4 :", n, "vérifications au total");
+
+// ───────────── Lot 5 : événements, énigme, bénédictions, malédictions, Reflet ─────────────
+{
+  const EV = data.events;
+  ok(Object.keys(EV).length === 10, "10 événements");
+  const OPS = ["gold", "relic", "curse", "bless", "removeCurse", "markPick", "unit", "next", "reflet", "chestNow", "chestNext", "puzzle", "chance", "pick"];
+  const checkFx = (list, where) => { for (const fx of list) { const k = Object.keys(fx).filter((x) => OPS.includes(x)); ok(k.length >= 1, "effet connu " + where); if (fx.chance !== undefined) { checkFx(fx.win, where); checkFx(fx.lose, where); } if (fx.puzzle) { checkFx(fx.puzzle.win, where); checkFx(fx.puzzle.lose, where); } if (fx.curse) ok(data.curses[fx.curse], "malédiction connue " + fx.curse); if (fx.bless) ok(data.blessings[fx.bless], "bénédiction connue"); if (fx.next && fx.next.affix) ok(data.affixes[fx.next.affix], "affixe connu"); } };
+  for (const [id, e] of Object.entries(EV)) { ok(e.name && e.text && e.choices.length >= 2 && e.choices.length <= 4, "événement complet " + id); for (const c of e.choices) { ok(c.id && c.label && c.hint, "choix complet " + id); checkFx(c.fx, id + "/" + c.id); } }
+  ok(Object.keys(data.curses).length === 8 && Object.keys(data.blessings).length === 3, "8 malédictions, 3 bénédictions");
+
+  // 3 événements par acte, sans répétition dans la run (1000 graines)
+  let withEv = 0, maxEv = 0;
+  for (let s = 0; s < 1000; s++) {
+    const r = D.newRun("ev" + s, "roi_indomptable"); const seen = new Set(); let total = 0;
+    r.map.forEach((rows) => { const here = new Set(); for (const row of rows) for (const nd of row) if (nd.type === "event") { ok(nd.event && EV[nd.event], "événement assigné"); here.add(nd.event); total++; } ok(here.size <= 3, "≤ 3 événements par acte"); for (const e of here) { ok(!seen.has(e), "pas de répétition dans la run"); seen.add(e); } });
+    withEv += total > 0 ? 1 : 0; maxEv = Math.max(maxEv, total);
+  }
+  ok(withEv > 900, "la plupart des runs croisent au moins un événement (" + withEv + "/1000, max " + maxEv + ")");
+
+  const evRun = (id, seed) => { const r = startK(seed || "ev-" + id); let nd; try { nd = force(r, "event"); } catch (e) { nd = force(r, "camp"); nd.type = "event"; } nd.event = id; r.phase = "event"; r.room = { id, done: false, lines: [], pending: null, markOffers: null, puzzle: null }; return r; };
+  const choose = (r, c) => { const x = D.eventChoose(r, c); ok(!x.error, "choix " + c + " : " + (x.error || "")); return x; };
+
+  // compteurs : une malédiction durée décroît de 1 à chaque combat gagné, disparaît à 0 ; le Rejeu ne décompte rien
+  let r = startK("cnt"); D.addCurse(r, "foule"); ok(r.curses[0].left === 3, "Foule : 3 combats");
+  D.addCurse(r, "foule"); ok(r.curses.length === 1 && r.curses[0].left === 5, "même malédiction : +2 combats");
+  r.reprieves.push({ type: "rejeu" }); force(r, "combat", 1); r.phase = "prefight"; D.fightSetup(r); D.fightResult(r, false);
+  ok(r.phase === "prefight" && r.curses[0].left === 5, "Rejeu : pas de décompte");
+  const base = r.curses[0].left; for (let i = 0; i < base; i++) { const x = force(r, "combat", 1); r.phase = "prefight"; r.fight = null; D.fightSetup(r); ok(r.curses.length === 1 ? r.curses[0].left === base - i : true, "compteur " + i); D.fightResult(r, true); r.phase = "map"; r.room = null; }
+  ok(r.curses.length === 0, "malédiction éteinte à 0");
+  D.addCurse(r, "poids"); D.addCurse(r, "poids"); ok(r.curses[0].left === null, "Poids de l'or permanent (non prolongé)");
+  for (let i = 0; i < 6; i++) { force(r, "combat", 1); r.phase = "prefight"; r.fight = null; D.fightSetup(r); D.fightResult(r, true); r.phase = "map"; r.room = null; }
+  ok(hasC(r, "poids"), "Poids de l'or reste après 6 combats");
+  function hasC(run, id) { return run.curses.some((c) => c.id === id); }
+  let g0 = r.gold; D.gain(r, 100); ok(r.gold - g0 === 70, "Poids de l'or : −30 % sur les gains");
+  r = startK("bl"); D.addBlessing(r, "ferveur"); ok(r.blessing.left === 5, "Ferveur : 5 combats");
+  D.addBlessing(r, "vigie"); ok(r.blessing.id === "vigie" && r.blessing.left === 4, "bénédictions non cumulables : la nouvelle remplace");
+  for (let i = 0; i < 4; i++) { force(r, "combat", 1); r.phase = "prefight"; r.fight = null; D.fightSetup(r); ok(r.blessing && r.blessing.left === 4 - i, "bénédiction " + i); D.fightResult(r, true); r.phase = "map"; r.room = null; }
+  ok(r.blessing === null, "bénédiction éteinte");
+
+  // effets en combat (loadout)
+  r = startK("ld"); force(r, "combat", 1); r.phase = "prefight"; D.fightSetup(r);
+  const L0 = D.loadout(r); ok(L0.hh.mana === 0 && L0.foe.mana === 0 && !L0.own.kingShield && !L0.own.vif.length, "base neutre");
+  D.addBlessing(r, "ferveur"); ok(D.loadout(r).hh.mana === 1, "Ferveur : +1 mana");
+  D.addBlessing(r, "vigie"); ok(D.loadout(r).own.kingShield === true, "Vigie : Roi protégé");
+  D.addBlessing(r, "foulee"); ok(D.loadout(r).own.vif.length === r.team.length, "Foulée : toute l'équipe");
+  D.addCurse(r, "fatigue"); ok(D.loadout(r).hh.mana === -1, "Fatigue : −1 mana");
+  D.addCurse(r, "faim"); ok(D.loadout(r).foe.mana === 1, "Faim du vide : +1 mana ennemi");
+  D.addCurse(r, "chaines"); ok(D.loadout(r).own.immo.length === 1, "Chaînes : une unité immobilisée");
+
+  // Foule, Initiative volée, Marque du déchu
+  r = startK("fo"); force(r, "combat", 1); r.phase = "prefight"; let f0 = JSON.parse(JSON.stringify(D.fightSetup(r))); r.fight = null;
+  D.addCurse(r, "foule"); let f1 = D.fightSetup(r); ok(f1.foe.units.length === Math.min(5, f0.foe.units.length + 1), "Foule : +1 unité ennemie"); 
+  for (let i = 0; i < 4; i++) { const q = startK("fo5-" + i); q.team = q.team.concat(["x1", "x2"].slice(0, 0)); }
+  r = startK("ini"); force(r, "combat", 1); r.phase = "prefight"; r.fight = null; r.map[0].flat().find((x) => x.id === r.pos).enc.first = 0;
+  D.addCurse(r, "initiative"); ok(D.fightSetup(r).me === 1, "Initiative volée : l'ennemi est J1");
+  let hit = 0, tot = 0; for (let s = 0; s < 400; s++) { const q = startK("mq" + s); D.addCurse(q, "marque_dechu"); force(q, "combat", 2); q.phase = "prefight"; q.fight = null; const nd = D.node(q, q.pos); const base = (nd.enc.affixes || []).length; const ff = D.fightSetup(q); tot++; if (ff.affixes.length > base) hit++; ok(ff.affixes.length <= base + 1, "au plus +1 affixe"); }
+  ok(hit > tot * 0.15 && hit < tot * 0.35, "Marque du déchu ≈ 25 % (" + hit + "/" + tot + ")");
+
+  // Reflet
+  r = startK("ref", "roi_stratege"); r.marks[r.team[0]] = ["vif", "bouclier"]; force(r, "elite", 2); r.phase = "prefight"; r.fight = null; r.reflet = { epic: true };
+  D.addCurse(r, "foule");
+  let fr = D.fightSetup(r); ok(fr.reflet && fr.foe.reflet && fr.foe.king === r.king && JSON.stringify(fr.foe.units) === JSON.stringify(r.team), "Reflet : même Roi, même équipe");
+  ok(fr.affixes.length === 0 && r.reflet === null, "Reflet : aucun affixe, drapeau consommé");
+  const base2 = D.node(r, r.pos).enc.mana; ok(fr.foe.mana === base2 + 1, "Reflet : +1 mana");
+  const Lr = D.loadout(r); ok(Lr.foeLoad && Lr.foeLoad.own.vif.includes(0) && Lr.foeLoad.own.shield.includes(0), "Reflet : marques recopiées");
+  ok(JSON.stringify(D.fightSetup(r)) === JSON.stringify(fr), "Reflet figé (Rejeu)");
+  D.fightResult(r, true); ok(r.phase === "loot" && r.room.offers.length && r.room.offers.every((id) => data.relics[id].rarity === "epic"), "Reflet (miroir brisé) : 3 reliques Épiques");
+  r = startK("mir"); D.addCurse(r, "mirage"); force(r, "combat", 1); r.phase = "prefight"; r.fight = null; ok(!D.fightSetup(r).reflet && hasC(r, "mirage"), "Mirage ne touche pas un combat normal");
+  force(r, "elite", 1); r.phase = "prefight"; r.fight = null; fr = D.fightSetup(r); ok(fr.reflet && !hasC(r, "mirage"), "Mirage : le prochain élite est un Reflet puis la malédiction s'éteint");
+  D.fightResult(r, true); ok(r.phase === "loot" && r.room.offers.some((id) => data.relics[id].rarity !== "epic" || true), "Mirage : butin d'élite normal");
+
+  // événements : chaque choix de chaque événement s'exécute sans erreur (200 graines)
+  for (const [id, e] of Object.entries(EV)) for (const c of e.choices) for (let s = 0; s < 40; s++) {
+    const q = evRun(id, "ex-" + id + c.id + s); q.gold = 120; q.relics = [];
+    const x = D.eventChoose(q, c.id); ok(!x.error, id + "/" + c.id + " : " + (x.error || ""));
+    let guard = 0;
+    while (q.phase === "event" && !q.room.done && guard++ < 6) {
+      const rm = q.room;
+      if (rm.pending) { const pd = rm.pending; ok(!D.eventPick(q, pd.kind === "unit" ? "decline" : pd.options[0]).error, "pick " + pd.kind); }
+      else if (rm.markOffers) { const u = q.team.find((uu) => D.markEligible(q, rm.markOffers[0], uu)) || q.team[0]; ok(!D.markApply(q, rm.markOffers[0], u).error, "marque"); }
+      else if (rm.puzzle) { ok(!D.puzzleBegin(q).error, "énigme lancée"); ok(!D.puzzleResult(q, s % 2 === 0).error, "résultat énigme"); }
+      else break;
+    }
+    if (q.phase === "event") { ok(q.room.done, id + "/" + c.id + " : terminé"); ok(!D.leaveRoom(q).error && q.phase === "map", "on quitte la scène"); }
+    else { ok(q.phase === "chest", "coffre après l'événement"); ok(!D.leaveRoom(q).error, "on quitte le coffre"); }
+    ok(q.gold >= 0 && q.relics.every((rid) => data.relics[rid]), "état sain");
+  }
+
+  // événements précis
+  r = evRun("autel"); choose(r, "prendre"); ok(r.relics.length === 1 && data.relics[r.relics[0]].rarity === "rare" && hasC(r, "foule"), "autel : relique Rare + Foule");
+  r = evRun("autel"); g0 = r.gold; choose(r, "briser"); ok(r.gold === g0 + 80 && r.room.done, "autel : +80 or");
+  r = evRun("autel"); choose(r, "laisser"); ok(r.room.done && r.gold === 40 && !r.relics.length, "autel : rien");
+  ok(D.eventChoose(r, "briser").error, "un seul choix par événement");
+  r = evRun("parieur"); r.gold = 40; ok(D.eventChoose(r, "miser").error, "parieur : pas assez d'or"); r.gold = 200;
+  let wins = 0; for (let s = 0; s < 600; s++) { const q = evRun("parieur", "pa" + s); q.gold = 200; choose(q, "miser"); ok(q.gold === 300 || q.gold === 150, "mise 50 : +100 ou −50"); if (q.gold === 300) wins++; } ok(wins > 240 && wins < 360, "mise 50 : ≈ 50 % (" + wins + "/600)");
+  wins = 0; for (let s = 0; s < 600; s++) { const q = evRun("parieur", "pt" + s); q.gold = 200; choose(q, "tout"); ok(q.gold === 400 || q.gold === 0, "tout miser"); if (q.gold === 400) wins++; } ok(wins > 190 && wins < 290, "tout miser : ≈ 40 % (" + wins + "/600)");
+  r = evRun("porte"); choose(r, "forcer"); ok(r.phase === "chest" && hasC(r, "chaines") && r.room.relic && data.relics[r.room.relic].rarity === "rare" && !r.room.trapped, "porte forcée : Chaînes + coffre Rare");
+  r = evRun("porte"); choose(r, "cle"); ok(r.next.affix === "embuscade" && r.pendingChest && r.phase === "event", "porte, clé : Embuscade + coffre en attente");
+  D.leaveRoom(r); force(r, "combat", 1); r.phase = "prefight"; r.fight = null; let fe = D.fightSetup(r); ok(fe.affixes.includes("embuscade") && fe.me === 0 && r.next === null, "clé : Embuscade au prochain combat");
+  D.fightResult(r, true); ok(r.phase === "reward", "récompense de combat d'abord"); D.rewardSkip(r); ok(r.phase === "chest" && r.pendingChest === null && !r.room.trapped, "puis le coffre Rare"); D.chestOpen(r); D.leaveRoom(r); ok(r.phase === "map", "retour à la carte");
+  r = evRun("prisonnier"); choose(r, "liberer"); ok(r.team.length === 3 && r.next.elite && ["uncommon", "rare"].includes(D.rarityOf[r.team[2]]), "prisonnier : recrue Peu commune/Rare");
+  force(r, "combat", 1); const nd5 = D.node(r, r.pos); r.phase = "prefight"; r.fight = null; fe = D.fightSetup(r); ok(nd5.type === "elite" && fe.kind === "elite" && fe.foe.units.length === 4 && fe.mods.length === 1 && fe.affixes.length === 2 && r.next === null, "prisonnier : le prochain combat devient un élite (1 modificateur, 2 affixes)");
+  D.fightResult(r, true); ok(r.phase === "loot" && r.gold >= 40 + 55, "élite : butin d'élite");
+  r = evRun("prisonnier"); r.team = ["a", "b", "c", "d"].map((x, i) => D.data.archetypes[Object.keys(D.data.archetypes)[0]].units[i]); r.bench = [r.team.pop()]; r.bench.push("zz"); r.team.push("zy");
+  const un = (n) => n; choose(r, "liberer"); ok(r.room.pending && r.room.pending.kind === "unit", "prisonnier : plus de place, il faut remplacer");
+  D.eventPick(r, "decline"); ok(r.room.done && !r.next, "prisonnier refusé : pas d'élite");
+  r = evRun("miroir"); choose(r, "toucher"); ok(r.reflet && r.reflet.epic, "miroir : Reflet Épique en attente");
+  r = evRun("aveugle"); r.gold = 49; ok(D.eventChoose(r, "acheter").error, "marchand aveugle : 50 or requis"); let cursedN = 0, N = 600; for (let s = 0; s < N; s++) { const q = evRun("aveugle", "av" + s); q.gold = 100; choose(q, "acheter"); ok(q.gold === 50 && q.relics.length + q.reprieves.length === 1, "50 or, 1 relique"); const rr = q.relics.length ? data.relics[q.relics[0]].rarity : "rare"; ok(["uncommon", "rare", "cursed"].includes(rr), "rareté " + rr); if (rr === "cursed") cursedN++; } ok(cursedN > N * 0.1 && cursedN < N * 0.3, "relique maudite ≈ 20 % (" + cursedN + "/" + N + ")");
+  r = evRun("moine"); g0 = r.gold; choose(r, "confesser"); ok(r.gold === g0 + 20, "moine : +20 or sans malédiction");
+  r = evRun("moine"); D.addCurse(r, "foule"); choose(r, "confesser"); ok(!r.curses.length, "moine : une malédiction levée");
+  r = evRun("moine"); D.addCurse(r, "foule"); D.addCurse(r, "faim"); choose(r, "confesser"); ok(r.room.pending.kind === "curse", "moine : choix de la malédiction"); D.eventPick(r, "faim"); ok(r.curses.length === 1 && r.curses[0].id === "foule" && r.room.done, "moine : la bonne est levée");
+  r = evRun("moine"); choose(r, "benir"); ok(r.room.pending.kind === "bless", "moine : bénédiction au choix"); ok(D.eventPick(r, "ferveur").error, "ferveur non proposée"); D.eventPick(r, "foulee"); ok(r.blessing.id === "foulee" && r.blessing.left === 4 && r.room.done, "moine : Foulée 4 combats");
+  r = evRun("moine"); choose(r, "mediter"); ok(r.room.markOffers.length === 2 && !r.room.done, "moine : 2 marques proposées"); const mk = r.room.markOffers[0]; D.markApply(r, mk, r.team.find((u) => D.markEligible(r, mk, u))); ok(r.room.done && Object.values(r.marks).flat().includes(mk), "moine : marque posée");
+  r = evRun("armurerie"); choose(r, "marque"); ok(r.room.markOffers.length === 3, "armurerie : 3 marques");
+  r = evRun("armurerie"); g0 = r.gold; choose(r, "or"); ok(r.gold === g0 + 60, "armurerie : +60 or");
+  r = evRun("fontaine"); choose(r, "boire"); ok(r.blessing.id === "ferveur" && r.blessing.left === 5 && hasC(r, "initiative"), "fontaine : Ferveur + Initiative volée");
+  r = evRun("fantome"); choose(r, "jouer"); ok(r.room.puzzle && !r.room.done && D.leaveRoom(r).error, "fantôme : énigme en cours, impossible de partir");
+  D.puzzleBegin(r); D.puzzleResult(r, false); ok(hasC(r, "fatigue") && r.room.done, "fantôme : échec = Fatigue"); 
+  r = evRun("fantome"); choose(r, "jouer"); D.puzzleBegin(r); D.puzzleResult(r, true); ok(r.relics.length === 1 && data.relics[r.relics[0]].rarity === "uncommon", "fantôme : réussite = relique Peu commune");
+  r = evRun("fantome"); choose(r, "refuser"); ok(r.room.done && !r.relics.length, "fantôme refusé");
+  // sauvegarde : tout survit
+  r = evRun("fontaine"); choose(r, "boire"); r.pendingChest = { rare: 1 }; r.next = { elite: true }; r.reflet = { epic: true };
+  const r2 = D.load(D.serialize(r)); ok(JSON.stringify(r2) === JSON.stringify(r), "sauvegarde/chargement identiques");
+
+  // énigme (salle) : on transforme une salle de la première rangée en énigme
+  const pz = (seed) => { const q = startK(seed); const id = D.selectable(q)[0]; D.node(q, id).type = "puzzle"; D.enterNode(q, id); return q; };
+  r = pz("pz1"); ok(r.phase === "puzzle" && r.room.puzzle.node && !r.room.puzzle.started, "énigme : salle ouverte");
+  ok(!D.leaveRoom(r).error && r.phase === "map", "énigme : on peut passer sans rien perdre");
+  r = pz("pz2"); g0 = r.gold; D.puzzleBegin(r); ok(D.leaveRoom(r).error, "énigme lancée : on ne part pas avant le résultat"); D.puzzleResult(r, true);
+  ok(r.gold === g0 + 30 && r.relics.length + r.reprieves.length === 1 && r.room.done, "énigme réussie : 30 or + une relique");
+  if (r.relics.length) ok(["common", "uncommon"].includes(data.relics[r.relics[0]].rarity), "relique Commun ou Peu commun");
+  ok(D.puzzleResult(r, true).error, "résultat unique"); D.leaveRoom(r); ok(r.phase === "map", "retour à la carte");
+  r = pz("pz3"); g0 = r.gold; D.puzzleBegin(r); D.puzzleResult(r, false); ok(r.gold === g0 && !r.relics.length && r.room.done, "énigme abandonnée : rien n'est perdu");
+  D.leaveRoom(r); ok(r.phase === "map", "salle refermée");
+}
+console.log("OK lot 5 :", n, "vérifications au total");

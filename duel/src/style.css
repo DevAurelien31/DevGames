@@ -4702,3 +4702,16 @@ button.dchip.sel {
 .opt .row { align-items: center; gap: 8px; }
 .dtag.boss { border-color: rgba(251,146,60,.55); background: rgba(251,146,60,.08); }
 .dtag.boss b { color: #fb923c; }
+
+/* Donjon lot 5 : bénédictions, malédictions, événements */
+.dbuffs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.dbuff { font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+.dbuff.good { color: #86efac; border-color: #166534; background: rgba(22, 101, 52, 0.25); }
+.dbuff.bad { color: #fca5a5; border-color: #7f1d1d; background: rgba(127, 29, 29, 0.3); }
+.dinvr.bless b { color: #86efac; }
+.dev { border-color: #4c1d95; }
+.devres { display: flex; flex-direction: column; gap: 4px; }
+.evl { font-size: 14px; }
+.evl.good, .evl.gold { color: #86efac; }
+.evl.bad { color: #fca5a5; }
+.evl.info { color: #a1a1aa; }

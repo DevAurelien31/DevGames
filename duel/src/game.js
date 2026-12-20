@@ -63143,10 +63143,12 @@ function TC() {
       ? `${p.undo.length} action${p.undo.length > 1 ? "s" : ""}`
       : `${Qe && Qe.bo === 3 && !p.hot ? dC(Qe) + " · " : p.hot && Qe?.bo === 3 ? `Manche ${Qe.game} · ` : ""}${b} · ${p.hot ? `Joueur ${duoN(e.current)}` : e.current === t ? "à vous" : "à l'IA"}`,
     ft = ms()
-      ? `${C && C.n > 1 ? `<button class="btn" data-a="end" ${i ? "" : "disabled"}>Fin de tour</button>` : ""}<button class="btn ghost" data-a="puzundo" ${p.undo.length ? "" : "disabled"}>Annuler</button><button class="btn ghost" data-a="puzreset">Recommencer</button><button class="btn ghost" data-a="puzhint">Indice</button><button class="btn ghost" data-a="puzsol">Solution</button>`
+      ? `${C && C.n > 1 ? `<button class="btn" data-a="end" ${i ? "" : "disabled"}>Fin de tour</button>` : ""}<button class="btn ghost" data-a="puzundo" ${p.undo.length ? "" : "disabled"}>Annuler</button>${p.ctx.dungeon ? "" : '<button class="btn ghost" data-a="puzreset">Recommencer</button><button class="btn ghost" data-a="puzhint">Indice</button><button class="btn ghost" data-a="puzsol">Solution</button>'}`
       : `<button class="btn" data-a="end" ${i && g ? "" : "disabled"}>Fin de tour</button>`,
     fe = ms()
-      ? '<button class="btn ghost grow" data-a="puzlist">Liste</button>'
+      ? p.ctx.dungeon
+        ? '<button class="btn ghost grow" data-a="dunpzquit">Abandonner l\'énigme</button>'
+        : '<button class="btn ghost grow" data-a="puzlist">Liste</button>'
       : h === "tuto"
         ? '<button class="btn ghost grow" data-a="tutolist">Leçons</button>'
         : '<button class="btn ghost grow" data-a="rules">Règles</button><button class="btn ghost grow" data-a="quit">Abandonner</button>',
@@ -63270,6 +63272,11 @@ var Up = () =>
     : "";
 function EC(e) {
   let t = p.ctx;
+  if (ms() && t.dungeon) {
+    if (p.solved) return `<div class="overlay"><div class="card"><h2>Énigme résolue !</h2><p class="muted">Votre récompense vous attend au donjon.</p><button class="btn" data-a="dunpzdone">Retour au donjon</button></div></div>`;
+    if (p.failed) return `<div class="overlay"><div class="card"><h2>Échec</h2><p class="muted">${e.over ? "Cette séquence ne gagne pas." : "Plus de tours : le Roi adverse est toujours debout."}</p><button class="btn" data-a="dunpzdone">Retour au donjon</button></div></div>`;
+    return "";
+  }
   if (ms()) {
     let o = t.idx;
     if (p.solved)
@@ -63403,6 +63410,7 @@ function CC() {
   else oe();
 }
 function id() {
+  if (!p.s) return;
   if (tt) return ((p.thinking = !0), wa());
   let e = p.s;
   if (e.over || e.current !== pn()) return ((p.thinking = !1), oe());
@@ -63435,7 +63443,7 @@ function id() {
     ));
 }
 function Zb(e, t, n) {
-  if (((e.mana[t] += n.mana), (e.token[t] += n.token ?? 0), n.hp))
+  if (((e.mana[t] = Math.max(0, e.mana[t] + n.mana)), (e.token[t] += n.token ?? 0), n.hp))
     e.pieces[e.kingId[t]].hp += n.hp;
 }
 // ───────────── Donjon : modificateurs de salle et affixes ─────────────
@@ -63624,7 +63632,7 @@ function vx() {
     t = [n, p.aiPlace ?? p.bot.place(p.kings, p.d.picks, 1, p.rng, n)];
   } else t = [p.aiPlace, So()];
   if (((p.s = Eu(p.kings, p.d.picks, t)), e))
-    (Zb(p.s, p.me, e.hh), Zb(p.s, pn(), e.hb), e.setup && (dunTerrain(p.s, e.setup.terrain, pn()), dunStatuses(p.s, e.setup, p.me)), e.load && (dunLoad(p.s, e.load, p.me), (e.hpMax = p.s.pieces[p.s.kingId[p.me]].hp), (e.items = { cons: e.load.cons.slice(), sceptre: e.load.sceptre, used: !1 })));
+    (Zb(p.s, p.me, e.hh), Zb(p.s, pn(), e.hb), e.setup && (dunTerrain(p.s, e.setup.terrain, pn()), dunStatuses(p.s, e.setup, p.me)), e.load && (dunLoad(p.s, e.load, p.me), e.load.foeLoad && dunLoad(p.s, e.load.foeLoad, pn()), (e.hpMax = p.s.pieces[p.s.kingId[p.me]].hp), (e.items = { cons: e.load.cons.slice(), sceptre: e.load.sceptre, used: !1 })));
   if (!p.hot && e && ed(e.kind)) {
     let n = vd();
     for (let i of Gl()) {
@@ -63938,7 +63946,7 @@ function IC() {
       : "";
   }).join("")}`;
 }
-function Wu(e) {
+function Wu(e, dun) {
   dr = !1;
   let t = Cn[e],
     n = Sl(t.state),
@@ -63952,6 +63960,7 @@ function Wu(e) {
       hb: { mana: 0, hp: 0 },
       hh: { mana: 0, hp: 0 },
       idx: e,
+      dungeon: !!dun,
     }),
     (p.s = n),
     (p.screen = "play"),
@@ -64108,7 +64117,15 @@ function dunBar(run) {
   for (let i = 0; i < max; i++)
     chips.push(run.reprieves[i] ? `<i class="dsur on" title="Sursis">${{ rejeu: "⟳ Rejeu", phylactere: "✦ Phylactère", grand: "✦ Grand Phylactère" }[run.reprieves[i].type] ?? "Sursis"}</i>` : '<i class="dsur" title="Emplacement de Sursis libre">—</i>');
   return `<div class="row between"><h2>${Ne(sc.name)}</h2>${Ki()}</div>
-  <div class="dbar"><span>Acte ${run.act} · <b>${Ne(act.name)}</b></span><span class="dgold">◆ ${run.gold} or</span><span class="dsurs">Sursis ${chips.join("")}</span></div>`;
+  <div class="dbar"><span>Acte ${run.act} · <b>${Ne(act.name)}</b></span><span class="dgold">◆ ${run.gold} or</span><span class="dsurs">Sursis ${chips.join("")}</span></div>${dunBuffs(run)}`;
+}
+// bénédiction et malédictions en cours, avec leur compteur de combats
+function dunBuffs(run) {
+  let d = DunE.data,
+    h = "";
+  if (run.blessing) h += `<span class="dbuff good">✦ ${Ne(d.blessings[run.blessing.id].name)} · ${run.blessing.left}</span>`;
+  for (let c of run.curses) h += `<span class="dbuff bad">☠ ${Ne(d.curses[c.id].name)} · ${c.left == null ? "jusqu'à rachat" : c.left}</span>`;
+  return h ? `<div class="dbuffs">${h}</div>` : "";
 }
 var dunMk = (u, run) => ((run.marks?.[u] ?? []).length ? `<i class="dmk">${run.marks[u].map((m) => Ne(DunE.data.marks.list[m].name)).join(" · ")}</i>` : "");
 var dunRarLbl = (id) => DunE.data.relicRarity[DunE.data.relics[id].rarity];
@@ -64121,7 +64138,8 @@ function dunInv(run) {
   let d = DunE.data,
     rows = run.relics.map((id) => `<div class="dinvr"><b>${Ne(d.relics[id].name)}</b> <em class="rar ${d.relics[id].rarity}">${dunRarLbl(id)}</em><span>${Ne(d.relics[id].text)}</span></div>`);
   for (let r of run.reprieves) rows.push(`<div class="dinvr"><b>${{ rejeu: "Rejeu", phylactere: "Phylactère", grand: "Grand Phylactère" }[r.type]}</b> <em class="rar ${r.type === "rejeu" ? "common" : r.type === "grand" ? "epic" : "rare"}">Sursis</em><span>${r.type === "rejeu" ? "Après une défaite, rejouez le combat." : Ne(d.relics[r.type === "grand" ? "grand_phylactere" : "phylactere"].text)}</span></div>`);
-  for (let c of run.curses) rows.push(`<div class="dinvr curse"><b>${Ne(d.curses[c.id].name)}</b> <em class="rar cursed">malédiction · ${c.left} combat${c.left > 1 ? "s" : ""}</em><span>${Ne(d.curses[c.id].text)}</span></div>`);
+  if (run.blessing) rows.push(`<div class="dinvr bless"><b>${Ne(d.blessings[run.blessing.id].name)}</b> <em class="rar uncommon">bénédiction · ${run.blessing.left} combat${run.blessing.left > 1 ? "s" : ""}</em><span>${Ne(d.blessings[run.blessing.id].text)}</span></div>`);
+  for (let c of run.curses) rows.push(`<div class="dinvr curse"><b>${Ne(d.curses[c.id].name)}</b> <em class="rar cursed">malédiction · ${c.left == null ? "jusqu'à rachat" : c.left + " combat" + (c.left > 1 ? "s" : "")}</em><span>${Ne(d.curses[c.id].text)}</span></div>`);
   for (let id of run.consumables) rows.push(`<div class="dinvr"><b>${Ne(d.consumables.list[id].name)}</b> <em class="rar common">objet</em><span>${Ne(d.consumables.list[id].text)}</span></div>`);
   for (let [u, ms] of Object.entries(run.marks)) if (ms.length && owned2(run).includes(u)) rows.push(`<div class="dinvr"><b>${Ne(zn(u))}</b> <em class="rar uncommon">marques</em><span>${ms.map((m) => Ne(d.marks.list[m].name + " : " + d.marks.list[m].text)).join("<br>")}</span></div>`);
   return rows.length ? `<div class="card dinv"><div class="small muted">Reliques et objets · objets ${run.consumables.length}/${d.consumables.max}</div>${rows.join("")}</div>` : "";
@@ -64169,6 +64187,14 @@ function dunOffers(run, offers, confirmLabel) {
   }
   return h;
 }
+function dunPuzzleIndex(run) {
+  let [lo, hi] = DunE.data.puzzle.acts[String(run.act)],
+    list = [];
+  Cn.forEach((q, i) => {
+    if (q.score >= lo && q.score < hi) list.push(i);
+  });
+  return list.length ? list[DunE.makeRng(DunE.hash(run.seed + "|puz|" + run.pos)).int(list.length)] : -1;
+}
 var DUN_RW = { combat: "Combat", elite: "Élite", boss: "Boss", event: "Événement", camp: "Camp", shop: "Marchand", barracks: "Caserne", chest: "Coffre", puzzle: "Énigme" };
 function dunNodeInfo(run, id) {
   let n = DunE.node(run, id),
@@ -64191,9 +64217,9 @@ function dunNodeInfo(run, id) {
       camp: "Remaniement de l'équipe, puis une action : Provisions (or + un objet), Méditer (une marque)" + (n.veilleur ? " ou Prière (un Rejeu)." : "."),
       barracks: "Recrutez une unité, remaniez votre équipe, congédiez si besoin.",
       shop: "Achetez unités, reliques et objets ; Sursis, relance du stock, vente d'unités.",
-      event: "Pas encore ouvert dans cette version.",
+      event: "Une courte scène, deux ou trois choix : gains, risques, bénédictions ou malédictions.",
       chest: "Une relique, mais le coffre est parfois piégé (malédiction Chaînes).",
-      puzzle: "Pas encore ouvert dans cette version.",
+      puzzle: "Une énigme du jeu à résoudre, à la difficulté de l'acte. Réussie : 30 or et une relique. Échouée ou abandonnée : rien n'est perdu.",
     }[n.type]}</p>`;
   return h;
 }
@@ -64260,7 +64286,7 @@ function BC() {
     let f = DunE.fightSetup(run);
     body = `<div class="card"><div class="row between"><b>${f.foe.boss ? "BOSS · " : f.kind === "elite" ? "ÉLITE · " : ""}${Ne(f.foe.name)}</b></div>
     <p class="small muted">IA ${To(f.foe.bot)}${f.foe.mana ? ` · +${f.foe.mana} mana` : ""} · Roi ${f.foe.pv} PV · ${f.me === 0 ? "vous jouez en premier" : "l'adversaire joue en premier"}</p>
-    <div class="team">${[f.foe.king, ...f.foe.units].map((u) => nn(u, "foe")).join("")}</div>${dunTags(f.mods, f.affixes, f.foe.boss ? f.foe : null)}</div>
+    <div class="team">${[f.foe.king, ...f.foe.units].map((u) => nn(u, "foe")).join("")}</div>${f.reflet ? `<div class="dtags"><div class="dtag boss"><b>${Ne(DunE.data.reflet.name)}</b><span>${Ne(DunE.data.reflet.text)}${f.reflet.epic ? " Victoire : une relique Épique." : ""}</span></div></div>` : ""}${dunTags(f.mods, f.affixes, f.foe.boss ? f.foe : null)}</div>
     <div class="card"><div class="small muted">Votre équipe</div><div class="team">${[run.king, ...f.own].map((u) => nn(u, "own")).join("")}</div></div>
     ${DunE.hasRelic(run, "etendard") ? `<div class="card"><div class="small muted">Étendard : l'unité qui commence avec un bouclier</div><div class="team">${f.own.map((u) => `<button class="dchip ${(run.standard && f.own.includes(run.standard) ? run.standard : f.own[0]) === u ? "sel" : ""}" data-a="dunstandard" data-v="${u}">${nn(u, "own")}</button>`).join("")}</div></div>` : ""}
     ${dunInv(run)}
@@ -64308,7 +64334,7 @@ function BC() {
     <h2 class="sec">Services</h2><div class="seg">
     <button class="opt ${run.gold >= rr ? "" : "off"}" data-a="dunreroll" ${run.gold >= rr ? "" : "disabled"}><b>Relancer le stock</b><span class="price">◆ ${rr}</span></button>
     ${svc("rejeu", "Acheter un Rejeu", S.sursis.rejeu, slot)}${svc("phylactere", "Acheter un Phylactère (Roi relevé à 1 PV)", S.sursis.phylactere, slot)}${svc("grand", "Acheter un Grand Phylactère (2 PV)", S.sursis.grand, slot)}
-    ${run.curses.length ? svc("removecurse", "Retirer une malédiction", S.removeCurse, !0) : ""}</div>
+    ${run.curses.map((c) => svc("removecurse:" + c.id, "Lever : " + Ne(d.curses[c.id].name), S.removeCurse, !0)).join("")}</div>
     ${slot ? "" : '<p class="small muted">Vos deux emplacements de Sursis sont pleins.</p>'}
     <div class="small muted">Vendre une unité (+${d.economy.sellUnitGold} or, il en reste au moins ${d.economy.startUnits})</div>
     <div class="team">${owned2(run).map((u) => `<button class="dchip" data-a="dunsell" data-v="${u}" ${run.team.length + run.bench.length <= d.economy.startUnits ? "disabled" : ""}>${nn(u, "own")}${dunMk(u, run)}</button>`).join("")}</div>
@@ -64329,6 +64355,27 @@ function BC() {
     ${run.room.recruited ? '<p class="muted small">Recrutement fait pour cette caserne.</p>' : dunOffers(run, run.room.offers, "Recruter")}
     ${dunReshuffle(run, true)}
     <button class="btn" data-a="dunleave">Quitter la caserne</button>`;
+  } else if (ph === "event") {
+    let rm = run.room,
+      ev = DunE.data.events[rm.id],
+      lines = rm.lines.map((l) => `<div class="evl ${l.k}">${Ne(l.text)}</div>`).join(""),
+      ctl = "";
+    if (rm.markOffers) ctl = dunMeditation(run);
+    else if (rm.pending) {
+      let pd = rm.pending;
+      if (pd.kind === "bless") ctl = `<div class="seg">${pd.options.map((b) => `<button class="opt" data-a="dunevpick" data-v="${b}"><b>${Ne(DunE.data.blessings[b].name)} <em class="rar uncommon">${DunE.data.blessings[b].left} combats</em></b><span>${Ne(DunE.data.blessings[b].text)}</span></button>`).join("")}</div>`;
+      else if (pd.kind === "curse") ctl = `<div class="small muted">Quelle malédiction lever ?</div><div class="seg">${pd.options.map((c) => `<button class="opt" data-a="dunevpick" data-v="${c}"><b>${Ne(DunE.data.curses[c].name)}</b><span>${Ne(DunE.data.curses[c].text)}</span></button>`).join("")}</div>`;
+      else ctl = `<div class="card"><div class="small muted">Une recrue veut vous suivre : <b>${Ne(zn(pd.unit))}</b>. Vous n'avez plus de place : choisissez l'unité qu'elle remplace, ou laissez-la.</div><div class="team">${nn(pd.unit, "own")}</div><div class="team">${pd.options.map((u) => `<button class="dchip" data-a="dunevpick" data-v="${u}">${nn(u, "own")}${dunMk(u, run)}</button>`).join("")}</div><button class="btn ghost" data-a="dunevpick" data-v="decline">La laisser</button></div>`;
+    } else if (rm.puzzle) ctl = `<div class="seg"><button class="opt" data-a="dunpz"><b>${rm.puzzle.started ? "Reprendre l'énigme" : "Lancer l'énigme"}</b><span>Mat en 1 ou 2 coups. Un seul essai : échouer ou abandonner a un prix.</span></button></div>`;
+    else if (!rm.done) ctl = `<div class="seg">${ev.choices.map((c) => `<button class="opt ${c.req && run.gold < c.req ? "off" : ""}" data-a="dunev" data-v="${c.id}" ${c.req && run.gold < c.req ? "disabled" : ""}><b>${Ne(c.label)}</b><span>${Ne(c.hint)}${c.req && run.gold < c.req ? " (or insuffisant)" : ""}</span></button>`).join("")}</div>`;
+    else ctl = '<button class="btn" data-a="dunleave">Continuer</button>';
+    body = `<div class="card dev"><b>? ${Ne(ev.name)}</b><p class="muted">${Ne(ev.text)}</p></div>${lines ? `<div class="card devres">${lines}</div>` : ""}${ctl}${dunInv(run)}`;
+  } else if (ph === "puzzle") {
+    let rm = run.room,
+      lines = rm.lines.map((l) => `<div class="evl ${l.k}">${Ne(l.text)}</div>`).join("");
+    body = `<div class="card dev"><b>♞ Énigme</b><p class="muted">Un plateau figé, un Roi adverse à renverser : mat en 1 ou 2 coups, à la difficulté de l'acte ${run.act}. Pas d'indice, pas de solution. Réussie : ${DunE.data.economy.puzzleGold} or et une relique. Échouée ou abandonnée : rien n'est perdu.</p></div>
+    ${lines ? `<div class="card devres">${lines}</div>` : ""}
+    ${rm.done ? '<button class="btn" data-a="dunleave">Continuer</button>' : `<button class="btn" data-a="dunpz">${rm.puzzle.started ? "Reprendre l'énigme" : "Lancer l'énigme"}</button>${rm.puzzle.started ? "" : '<button class="btn ghost" data-a="dunleave">Passer son chemin</button>'}`}${dunInv(run)}`;
   } else if (ph === "placeholder") {
     body = `<div class="card"><b>${DunE.data.rooms[run.room.type].icon} ${DUN_RW[run.room.type]}</b><p class="muted small">Cette salle n'est pas encore ouverte dans cette version : rien ne s'y passe pour l'instant.</p></div><button class="btn" data-a="dunleave">Continuer</button>`;
   } else if (ph === "over" || ph === "won") {
@@ -66197,8 +66244,32 @@ St.addEventListener("click", (e) => {
       return ((p.dunBuyRep = null), oe());
     case "dunreroll":
       return dunDo((a) => DunE.shopReroll(a));
-    case "dunservice":
-      return dunDo((a) => DunE.shopService(a, i));
+    case "dunservice": {
+      let [w, x] = String(i).split(":");
+      return dunDo((a) => DunE.shopService(a, w, x));
+    }
+    case "dunev":
+      return dunDo((a) => DunE.eventChoose(a, i));
+    case "dunevpick":
+      return dunDo((a) => DunE.eventPick(a, i));
+    case "dunpz": {
+      let a = dunRun();
+      if (!a) return;
+      let r = DunE.puzzleBegin(a);
+      if (r.error) return Ao(r.error);
+      let idx = dunPuzzleIndex(a);
+      return idx < 0 ? Ao("Aucune énigme disponible.") : (wn(), Wu(idx, !0));
+    }
+    case "dunpzdone":
+    case "dunpzquit": {
+      let a = dunRun();
+      if (!a) return;
+      let ok = n === "dunpzdone" && p.solved;
+      ((p.failed = !1), (p.solved = !1));
+      let r = DunE.puzzleResult(a, ok);
+      if (r.error) Ao(r.error);
+      return ((p.screen = "dun"), (p.s = null), (p.ctx = null), wn(), oe());
+    }
     case "dunmarkpick":
       return ((p.dunMark = i), oe());
     case "dunmarkunit":
