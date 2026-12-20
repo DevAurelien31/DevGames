@@ -56536,6 +56536,21 @@ for (let e = 0; e < is; e++) {
     if ((ls[e].push(n), n.length)) In[e].push(n[0]);
   }
 }
+// rayons de 3 cases (Allonge, Chaîne d'argent)
+var ls3 = [];
+for (let e = 0; e < is; e++) {
+  ls3.push([]);
+  for (let t = 0; t < 8; t++) {
+    let n = [];
+    for (let i = 1; i <= 3; i++) {
+      let s = ti(e) + wu[t][0] * i,
+        a = os(e) + wu[t][1] * i;
+      if (!Iv(s, a)) break;
+      n.push(s * rt + a);
+    }
+    ls3[e].push(n);
+  }
+}
 function CE(e, t) {
   let n = xt[t.kind];
   if (!n) throw Error("unité inconnue : " + t.kind);
@@ -56560,6 +56575,13 @@ function CE(e, t) {
     sprintTurn: -1,
     freeAtk: !1,
     ghostLock: !1,
+    vif: 0,
+    rb: 0,
+    cd: 0,
+    vamp: !1,
+    relance: !1,
+    vampTurn: -1,
+    extraOnce: 0,
   };
 }
 function mi(e) {
@@ -56591,6 +56613,7 @@ function mi(e) {
     manaCells: [],
     firstMoves: [0, 0],
     tide: null,
+    fx: { revive: [0, 0], aegis: [0, 0], thorns: [0, 0], incense: [0, 0], chain: [0, 0], used: [0, 0] },
   };
   for (let a of [0, 1]) {
     let r = i[a] >= 0 ? t[i[a]].kind : "";
@@ -56624,6 +56647,13 @@ function RE(e) {
     sprintTurn: e.sprintTurn,
     freeAtk: e.freeAtk,
     ghostLock: e.ghostLock,
+    vif: e.vif,
+    rb: e.rb,
+    cd: e.cd,
+    vamp: e.vamp,
+    relance: e.relance,
+    vampTurn: e.vampTurn,
+    extraOnce: e.extraOnce,
   };
 }
 function Ut(e) {
@@ -56659,6 +56689,7 @@ function Ut(e) {
     manaCells: e.manaCells ? e.manaCells.slice() : [],
     firstMoves: e.firstMoves ? [e.firstMoves[0], e.firstMoves[1]] : [0, 0],
     tide: e.tide ? { every: e.tide.every, order: e.tide.order, next: e.tide.next, todo: e.tide.todo.slice() } : null,
+    fx: e.fx ? { revive: e.fx.revive.slice(), aegis: e.fx.aegis.slice(), thorns: e.fx.thorns.slice(), incense: e.fx.incense.slice(), chain: e.fx.chain.slice(), used: e.fx.used.slice() } : void 0,
   };
 }
 var Vs = (e, t) => e.occ[t] === -1,
@@ -56670,7 +56701,7 @@ var Vs = (e, t) => e.occ[t] === -1,
 function ku(e, t, n) {
   let i = [];
   for (let s = 0; s < 8; s++) {
-    let a = ls[t][s];
+    let a = (n > 2 ? ls3 : ls)[t][s];
     for (let r = 0; r < a.length && r < n; r++)
       if ((i.push({ cell: a[r], d: s, dist: r + 1 }), r === 0 && !Vs(e, a[0])))
         break;
@@ -56715,10 +56746,29 @@ var Rn = (e, t) => e.owner !== t.owner,
     e.mana[t] -= n;
   };
 function LE(e, t) {
-  if (((t.hp -= 1), e.suddenDeath || t.hp <= 0))
+  let f = e.fx,
+    o = t.owner;
+  if (f && f.aegis[o] > 0) return void (f.aegis[o] = 0);
+  if (((t.hp -= 1), f && f.thorns[o] > 0))
+    for (let a of In[t.idx]) {
+      let r = yn(e, a);
+      if (r && r.owner !== o) Gs(r);
+    }
+  if (f && !e.suddenDeath && t.hp <= 0 && f.revive[o] > 0 && !f.used[o])
+    return ((t.hp = f.revive[o]), (f.used[o] = f.revive[o]));
+  if (e.suddenDeath || t.hp <= 0)
     ((e.over = !0),
       (e.winner = 1 - t.owner),
       (e.reason = e.suddenDeath ? "mort subite" : "roi vaincu"));
+}
+// coût réel d'une compétence (marque Économe, Encensoir, Grimoire)
+function skCost(e, t) {
+  let n = xt[t.kind].cout;
+  if (n > 0) {
+    if (t.cd) n = Math.max(1, n + t.cd);
+    if (e.fx && e.fx.incense[t.owner] > 0) n = Math.max(1, n - 1);
+  }
+  return n;
 }
 var rs = [{}],
   ar = (e) => e.immo !== 2,
@@ -56854,7 +56904,7 @@ var Pv = {
     gen(e, t) {
       let n = [];
       for (let i = 0; i < is; i++)
-        if (i !== t.idx && Sn(i, t.idx) <= 2 && Av(e, i)) n.push({ cell: i });
+        if (i !== t.idx && Sn(i, t.idx) <= 2 + t.rb && Av(e, i)) n.push({ cell: i });
       return n;
     },
     exec(e, t, n) {
@@ -56887,7 +56937,7 @@ var Pv = {
   telekinesiste: {
     gen(e, t) {
       let n = [];
-      for (let i of ku(e, t.idx, mt.x.tkRange1 ? 1 : 2)) {
+      for (let i of ku(e, t.idx, (mt.x.tkRange1 ? 1 : 2) + t.rb)) {
         let s = yn(e, i.cell);
         if (!s || !Rn(t, s) || s.untargetable || s.antiCC) continue;
         for (let a of In[s.idx]) if (Vs(e, a)) n.push({ target: s.id, to: a });
@@ -56911,7 +56961,7 @@ var Pv = {
   mage_chaine: {
     gen(e, t) {
       let n = [];
-      for (let i of ku(e, t.idx, 2)) {
+      for (let i of ku(e, t.idx, 2 + t.rb)) {
         let s = yn(e, i.cell);
         if (!s || !Rn(t, s) || s.untargetable) continue;
         let a = In[s.idx]
@@ -57066,7 +57116,7 @@ var Pv = {
     gen(e, t) {
       if (t.immo === 2) return [];
       let n = [];
-      for (let i of ku(e, t.idx, mt.x.illuRange1 ? 1 : 2)) {
+      for (let i of ku(e, t.idx, (mt.x.illuRange1 ? 1 : 2) + t.rb)) {
         let s = yn(e, i.cell);
         if (!s || s.king || (s.untargetable && Rn(t, s))) continue;
         if (Rn(t, s) && s.antiCC) continue;
@@ -57141,11 +57191,12 @@ function OE(e, t, n) {
   if (i.passif || t.skillUsed || (i.once && t.usedOnce)) return;
   if (
     i.cooldown &&
+    !t.relance &&
     t.lastSkillTurn >= 0 &&
     e.turnNo[t.owner] - t.lastSkillTurn < 2
   )
     return;
-  if (!Lv(e, t.owner, i.cout)) return;
+  if (!Lv(e, t.owner, skCost(e, t))) return;
   for (let s of Pv[t.kind].gen(e, t)) n.push({ t: "skill", piece: t.id, ...s });
 }
 function Ov(e, t) {
@@ -57307,12 +57358,21 @@ function Dt(e, t) {
       if (i.ghostLock) ((i.ghostLock = !1), (i.untargetable = !1));
       if (((i.attacked = !0), s.king)) LE(e, s);
       else Gs(s);
+      if (s.king && i.vamp && i.vampTurn !== e.turnNo[n])
+        ((i.vampTurn = e.turnNo[n]), (e.mana[n] += 1));
       break;
     }
     case "skill": {
       let i = e.pieces[t.piece],
         s = xt[i.kind];
-      if ((Cv(e, n, s.cout), (i.skillUsed = !0), s.once)) i.usedOnce = !0;
+      let cdOn = s.cooldown && i.lastSkillTurn >= 0 && e.turnNo[n] - i.lastSkillTurn < 2,
+        cost = skCost(e, i);
+      if (e.fx && e.fx.incense[n] > 0) e.fx.incense[n] = 0;
+      if (cdOn) i.relance = !1;
+      if ((Cv(e, n, cost), (i.skillUsed = !0), s.once)) {
+        if (i.extraOnce > 0) i.extraOnce -= 1;
+        else i.usedOnce = !0;
+      }
       if (s.cooldown) i.lastSkillTurn = e.turnNo[n];
       if (i.ghostLock) ((i.ghostLock = !1), (i.untargetable = !1));
       Pv[i.kind].exec(e, i, t);
@@ -57346,7 +57406,7 @@ function Bv(e, t) {
       ((i.antiImmo = !1), (i.antiCC = !1), (i.untargetable = !!i.ghostLock), i.immo === 1)
     )
       i.immo = 2;
-    ((i.movesLeft = (t === 1 && n === 1 ? mt.p2FirstTurnMoves : 1) + (n === 1 && e.firstMoves ? e.firstMoves[t] : 0)),
+    ((i.movesLeft = (t === 1 && n === 1 ? mt.p2FirstTurnMoves : 1) + (n === 1 && e.firstMoves ? e.firstMoves[t] : 0) + (n === 1 ? i.vif : 0)),
       (i.attacked = !1),
       (i.skillUsed = !1),
       (i.freeAtk = !1));
@@ -57383,6 +57443,10 @@ function dunCells(e, t) {
 }
 function GE(e) {
   let t = e.current;
+  if (e.fx && e.fx.chain[1 - t] > 0) {
+    let n = e.pieces.find((i) => i.owner === 1 - t && i.immo === 1);
+    if (n) ((n.immo = 0), (e.fx.chain[1 - t] = 0));
+  }
   for (let n of e.pieces) {
     if (n.owner !== t) continue;
     if (n.immo === 2) ((n.immo = 0), (n.antiImmo = !0));
@@ -62939,6 +63003,10 @@ function TC() {
         if (N.t === "attack" && N.piece === p.sel)
           l.add(e.pieces[N.target].idx);
       }
+  if (p.itemTgt) {
+    (o.clear(), l.clear());
+    for (let N of dunTargets(p.itemTgt.id)) (e.pieces[N].owner === p.me ? o : l).add(e.pieces[N].idx);
+  }
   let d = (N) => "♥".repeat(Math.max(0, e.pieces[e.kingId[N]].hp)),
     f = (N, Q, _e) =>
       `<div class="bar ${_e}"><span class="who">${Q}</span><span class="hearts">${d(N)}</span><span class="mana">${ib(e.mana[N], e.maxMana[N])}<b class="mn">${e.mana[N]}/${e.maxMana[N]}</b>${e.token[N] ? '<span class="jt">jeton</span>' : ""}</span></div>`,
@@ -63015,11 +63083,12 @@ function TC() {
       if (N.once && a.usedOnce) return "déjà utilisée (1 fois par partie)";
       if (
         N.cooldown &&
+        !a.relance &&
         a.lastSkillTurn >= 0 &&
         e.turnNo[a.owner] - a.lastSkillTurn < 2
       )
         return "en recharge (1 tour sur 2)";
-      if (e.mana[a.owner] < N.cout) return "mana insuffisant";
+      if (e.mana[a.owner] < skCost(e, a)) return "mana insuffisant";
       return "aucune cible valide" + (a.immo ? "" : "");
     },
     te =
@@ -63030,7 +63099,7 @@ function TC() {
         : "",
     xe =
       r && !u.length
-        ? `<button class="btn cc b-skill off grow" data-a="skill" data-why="${Ne("Compétence : " + te.charAt(0).toLowerCase() + te.slice(1))}">${a && xt[a.kind].passif ? "Passif" : "Compétence" + $u(xt[a.kind].cout)}</button>`
+        ? `<button class="btn cc b-skill off grow" data-a="skill" data-why="${Ne("Compétence : " + te.charAt(0).toLowerCase() + te.slice(1))}">${a && xt[a.kind].passif ? "Passif" : "Compétence" + $u(skCost(e, a))}</button>`
         : "",
     Z = r && s.some((N) => N.t === "move" && N.piece === p.sel),
     Ie = r
@@ -63038,7 +63107,7 @@ function TC() {
       : "",
     Ee =
       r && u.length
-        ? `<button class="btn cc b-skill ${p.skill ? "on" : ""} grow" data-a="skill">${p.skill ? "Annuler" : "Compétence" + $u(xt[a.kind].cout)}</button>`
+        ? `<button class="btn cc b-skill ${p.skill ? "on" : ""} grow" data-a="skill">${p.skill ? "Annuler" : "Compétence" + $u(skCost(e, a))}</button>`
         : "",
     Ke = ms()
       ? `${p.undo.length} action${p.undo.length > 1 ? "s" : ""}`
@@ -63094,17 +63163,18 @@ function TC() {
   ${R(n, "foe")}
   <div class="boardwrap" id="bvhost">${ne(n, "foe")}${ne(t, "me")}</div>
   ${R(t, "me")}
-  ${k}${S}
+  ${k}${S}${p.itemTgt ? `<div class="info"><b>${Ne(dunItemDef(p.itemTgt.id).name)}</b><p class="skhint">Touchez la cible en surbrillance. <button class="btn ghost" data-a="itemcancel">Annuler</button></p></div>` : ""}
   <div class="card infoc">${O}${i && !g && !ms() ? '<p class="warnmsg">Libérez votre Roi (chemin ouvert vers le camp adverse) avant de finir le tour.</p>' : ""}</div>
   <div class="row wrap">
     <span class="muted small grow stat">${Ke}</span>
     ${Ie}${ie}${Ee}${xe}${x ? '<button class="btn grow" data-a="validate">Valider</button>' : ""}
     
     ${ft}
+    ${p.ctx?.items && (p.ctx.items.cons.length || (p.ctx.items.sceptre && !p.ctx.items.used)) ? `<button class="btn grow" data-a="dunitems" ${i ? "" : "disabled"}>Objets (${p.ctx.items.cons.length + (p.ctx.items.sceptre && !p.ctx.items.used ? 1 : 0)})</button>` : ""}
   </div>
   ${ye ? "" : `<div class="row">${fe}</div>`}
   </div>
-  ${EC(e)}${p.menu ? wC() : ""}${p.quit ? MC() : ""}${fx()}${md()}`),
+  ${EC(e)}${p.menu ? wC() : ""}${p.quit ? MC() : ""}${p.itemMenu ? dunItemsUI() : ""}${p.carnet ? dunCarnetUI() : ""}${fx()}${md()}`),
     (zt.onCell = s0),
     (zt.onLong = xd),
     (zt.onToken = () => {
@@ -63379,6 +63449,121 @@ function dunStatuses(e, t, n) {
     if (i === e.current) for (let r of e.pieces) if (r.owner === i) r.movesLeft += o.firstMoves;
   }
 }
+// reliques, marques et malédictions appliquées au début du combat
+function dunLoad(e, t, n) {
+  if (!t) return;
+  let k = e.pieces[e.kingId[n]],
+    u = e.pieces.filter((r) => r.owner === n && !r.king),
+    o = t.own,
+    cur = e.current === n;
+  for (let r of o.shield) if (u[r]) u[r].indShield = !0;
+  if (o.kingShield) k.indShield = !0;
+  for (let r of o.ghost) if (u[r]) ((u[r].untargetable = !0), (u[r].ghostLock = !0));
+  for (let r of o.vif)
+    if (u[r]) {
+      u[r].vif = 1;
+      if (cur) u[r].movesLeft += 1;
+    }
+  for (let r of o.rb) if (u[r]) u[r].rb = 1;
+  for (let r of o.cd) if (u[r]) u[r].cd = -1;
+  for (let r of o.vamp) if (u[r]) u[r].vamp = !0;
+  for (let r of o.relance) if (u[r]) u[r].relance = !0;
+  for (let r of o.immo) if (u[r]) u[r].immo = cur ? 2 : 1;
+  if (t.maxMana) e.maxMana[n] = Math.max(e.maxMana[n], t.maxMana);
+  if (t.grimoire) {
+    if (k.kind === "roi_stratege" || k.kind === "roi_cataclysmique") k.extraOnce = 1;
+    else if (k.kind === "roi_diplomate") k.cd = -1;
+  }
+  for (let r of ["revive", "aegis", "thorns", "incense", "chain"]) e.fx[r][n] = t.fx[r];
+}
+var dunItemDef = (id) => DunE.data.consumables.list[id];
+// cibles valides d'un objet ciblé (identifiants de pièces)
+function dunTargets(id) {
+  let e = p.s,
+    me = p.me,
+    mine = e.pieces.filter((r) => r.owner === me),
+    out = [];
+  if (id === "liberation") return mine.filter((r) => r.immo > 0).map((r) => r.id);
+  if (id === "sceau") return mine.filter((r) => !r.king && !r.indShield).map((r) => r.id);
+  if (id === "chaine")
+    for (let r of mine)
+      for (let d = 0; d < 8; d++)
+        for (let c of ls3[r.idx][d]) {
+          let q = yn(e, c);
+          if (q) {
+            if (q.owner !== me && !q.untargetable && uo(q) !== "none" && !out.includes(q.id)) out.push(q.id);
+            break;
+          }
+          if (e.occ[c] !== -1) break;
+        }
+  return out;
+}
+function dunUse(v) {
+  let e = p.s,
+    it = p.ctx?.items;
+  if (!e || !it) return;
+  p.itemMenu = !1;
+  if (e.over || e.current !== p.me || p.thinking || zt.busy?.()) return (Ao("Utilisable seulement pendant votre tour."), oe());
+  if (v === "sceptre") {
+    if (it.used || !it.sceptre) return oe();
+    ((e.mana[p.me] += it.sceptre), (it.used = !0));
+    return ((p.flash = `Sceptre du Roi déchu : +${it.sceptre} mana.`), oe());
+  }
+  let id = it.cons[+v];
+  if (!id) return oe();
+  if (dunItemDef(id).target) {
+    if (!dunTargets(id).length) return (Ao("Aucune cible valide pour cet objet."), oe());
+    ((p.itemTgt = { idx: +v, id }), (p.sel = null), (p.skill = !1), (p.atkMode = !1), (p.tgt = null), (p.clicked = []));
+    return oe();
+  }
+  dunApplyItem(+v, id, null);
+}
+function dunApplyItem(idx, id, target) {
+  let e = p.s,
+    me = p.me,
+    k = e.pieces[e.kingId[me]],
+    it = p.ctx.items;
+  if (id === "potion") {
+    if (k.hp >= p.ctx.hpMax) return (Ao("Votre Roi a déjà tous ses PV."), oe());
+    k.hp += 1;
+  } else if (id === "brume") for (let r of e.pieces) r.owner === me && ((r.ghostLock = !0), (r.untargetable = !0));
+  else if (id === "sablier_poche") p.tstart += 15000;
+  else if (id === "chaine") Gs(target);
+  else if (id === "liberation") target.immo = 0;
+  else if (id === "sceau") target.indShield = !0;
+  it.cons.splice(idx, 1);
+  let run = dunRun();
+  if (run) (DunE.spendConsumable(run, id), wn());
+  p.itemTgt = null;
+  p.flash = dunItemDef(id).name + " utilisé.";
+  oe();
+}
+function dunItemClick(cell) {
+  let e = p.s,
+    q = e.occ[cell] >= 0 && e.occ[cell] < Nn ? e.pieces[e.occ[cell]] : null;
+  if (!q || !dunTargets(p.itemTgt.id).includes(q.id)) return Ao("Cible invalide.");
+  dunApplyItem(p.itemTgt.idx, p.itemTgt.id, q);
+}
+function dunItemsUI() {
+  let it = p.ctx.items,
+    d = DunE.data.consumables.list,
+    h = "";
+  if (it.sceptre)
+    h += `<button class="opt ${it.used ? "off" : ""}" data-a="dunuse" data-v="sceptre" ${it.used ? "disabled" : ""}><b>Sceptre du Roi déchu</b><span>${it.used ? "Déjà utilisé dans ce combat." : `Gagnez ${it.sceptre} mana (une fois par combat).`}</span></button>`;
+  it.cons.forEach((id, i) => (h += `<button class="opt" data-a="dunuse" data-v="${i}"><b>${Ne(d[id].name)}</b><span>${Ne(d[id].text)}</span></button>`));
+  return `<div class="overlay"><div class="card"><h2>Objets</h2><div class="seg">${h || '<p class="muted small">Aucun objet.</p>'}</div><button class="btn" data-a="dunitems">Fermer</button></div></div>`;
+}
+function dunCarnetUI() {
+  let e = p.s,
+    cell = (o, c) => {
+      let r = e.pieces.find((q) => q.owner === o && os(q.idx) === c);
+      if (!r) return '<span class="dchip empty"></span>';
+      let sel = p.carnet.sel === r.id ? " sel" : "";
+      return o === p.me && !r.king ? `<button class="dchip${sel}" data-a="carnetpick" data-v="${r.id}">${nn(r.kind, "own")}</button>` : `<span class="dchip">${nn(r.kind, o === p.me ? "own" : "foe")}</span>`;
+    },
+    row = (o) => `<div class="team">${[0, 1, 2, 3, 4, 5].map((c) => cell(o, c)).join("")}</div>`;
+  return `<div class="overlay"><div class="card"><h2>Carnet de tactique</h2><p class="muted small">Les deux camps sont placés. Touchez deux de vos unités pour échanger leur place, ou passez.</p>${row(1 - p.me)}${row(p.me)}<div class="row wrap"><button class="btn ghost" data-a="carnetskip">Passer</button></div></div></div>`;
+}
 function vx() {
   if (p.screen === "place" && p.pl && !p.pl.go) {
     ((p.pl.gate = !0), (p.pl.stage = "done"), (p.trayPick = null));
@@ -63396,7 +63581,7 @@ function vx() {
     t = [n, p.aiPlace ?? p.bot.place(p.kings, p.d.picks, 1, p.rng, n)];
   } else t = [p.aiPlace, So()];
   if (((p.s = Eu(p.kings, p.d.picks, t)), e))
-    (Zb(p.s, p.me, e.hh), Zb(p.s, pn(), e.hb), e.setup && (dunTerrain(p.s, e.setup.terrain), dunStatuses(p.s, e.setup, p.me)));
+    (Zb(p.s, p.me, e.hh), Zb(p.s, pn(), e.hb), e.setup && (dunTerrain(p.s, e.setup.terrain), dunStatuses(p.s, e.setup, p.me)), e.load && (dunLoad(p.s, e.load, p.me), (e.hpMax = p.s.pieces[p.s.kingId[p.me]].hp), (e.items = { cons: e.load.cons.slice(), sceptre: e.load.sceptre, used: !1 })));
   if (!p.hot && e && ed(e.kind)) {
     let n = vd();
     for (let i of Gl()) {
@@ -63429,6 +63614,7 @@ function vx() {
     p.hot)
   )
     ((p.me = 0), (p.pass = 0));
+  if (e?.load?.carnet) return ((p.carnet = { sel: null }), oe());
   if ((oe(), !p.hot && p.s.current === pn())) id();
 }
 function So() {
@@ -63549,7 +63735,7 @@ function VlNow() {
     }
     if (t.kind === "dungeon" && n.dun.run && DunE) {
       let s = n.dun.run,
-        r = DunE.fightResult(s, i);
+        r = DunE.fightResult(s, i, { revived: p.s?.fx?.used[p.me] ? (t.load?.fx.reviveKind ?? "") : "" });
       if (!r.error) {
         n.dun.best = Math.max(n.dun.best, s.visited.length);
         if (s.phase === "won") {
@@ -63852,9 +64038,10 @@ function dunStartCombat() {
   if (!run) return;
   let f = DunE.fightSetup(run);
   if (f.error) return Ao(f.error);
+  let ld = DunE.loadout(run);
   wn();
   OC(
-    { kind: "dungeon", foeName: f.foe.name, hb: { mana: f.foe.mana, hp: f.foe.pv - 2, token: 0 }, hh: { mana: 0, hp: 0, token: 0 }, idx: run.visited.length, setup: f.setup, timer: f.setup.timer || 0, mods: f.mods, affixes: f.affixes },
+    { kind: "dungeon", foeName: f.foe.name, hb: { mana: f.foe.mana + ld.foe.mana, hp: f.foe.pv - 2, token: 0 }, hh: ld.hh, idx: run.visited.length, setup: f.setup, timer: f.setup.timer || ld.timer ? (f.setup.timer || Dl) + ld.timer : 0, mods: f.mods, affixes: f.affixes, load: ld },
     f.me,
     f.foe.bot,
     { king: run.king, units: f.own },
@@ -63875,18 +64062,42 @@ function dunBar(run) {
     max = run.reprieveMax,
     chips = [];
   for (let i = 0; i < max; i++)
-    chips.push(run.reprieves[i] ? '<i class="dsur on" title="Sursis">⟳ Rejeu</i>' : '<i class="dsur" title="Emplacement de Sursis libre">—</i>');
+    chips.push(run.reprieves[i] ? `<i class="dsur on" title="Sursis">${{ rejeu: "⟳ Rejeu", phylactere: "✦ Phylactère", grand: "✦ Grand Phylactère" }[run.reprieves[i].type] ?? "Sursis"}</i>` : '<i class="dsur" title="Emplacement de Sursis libre">—</i>');
   return `<div class="row between"><h2>${Ne(sc.name)}</h2>${Ki()}</div>
   <div class="dbar"><span>Acte ${run.act} · <b>${Ne(act.name)}</b></span><span class="dgold">◆ ${run.gold} or</span><span class="dsurs">Sursis ${chips.join("")}</span></div>`;
 }
+var dunMk = (u, run) => ((run.marks?.[u] ?? []).length ? `<i class="dmk">${run.marks[u].map((m) => Ne(DunE.data.marks.list[m].name)).join(" · ")}</i>` : "");
+var dunRarLbl = (id) => DunE.data.relicRarity[DunE.data.relics[id].rarity];
+function dunRelicOpt(id, action, on) {
+  let r = DunE.data.relics[id];
+  return `<button class="opt ${on ? "on" : ""}" data-a="${action}" data-v="${id}"><b>${Ne(r.name)} <em class="rar ${r.rarity}">${dunRarLbl(id)}</em></b><span>${Ne(r.text)}</span></button>`;
+}
+// relique, objets, malédictions, marques : tout ce que porte la run
+function dunInv(run) {
+  let d = DunE.data,
+    rows = run.relics.map((id) => `<div class="dinvr"><b>${Ne(d.relics[id].name)}</b> <em class="rar ${d.relics[id].rarity}">${dunRarLbl(id)}</em><span>${Ne(d.relics[id].text)}</span></div>`);
+  for (let r of run.reprieves) rows.push(`<div class="dinvr"><b>${{ rejeu: "Rejeu", phylactere: "Phylactère", grand: "Grand Phylactère" }[r.type]}</b> <em class="rar ${r.type === "rejeu" ? "common" : r.type === "grand" ? "epic" : "rare"}">Sursis</em><span>${r.type === "rejeu" ? "Après une défaite, rejouez le combat." : Ne(d.relics[r.type === "grand" ? "grand_phylactere" : "phylactere"].text)}</span></div>`);
+  for (let c of run.curses) rows.push(`<div class="dinvr curse"><b>${Ne(d.curses[c.id].name)}</b> <em class="rar cursed">malédiction · ${c.left} combat${c.left > 1 ? "s" : ""}</em><span>${Ne(d.curses[c.id].text)}</span></div>`);
+  for (let id of run.consumables) rows.push(`<div class="dinvr"><b>${Ne(d.consumables.list[id].name)}</b> <em class="rar common">objet</em><span>${Ne(d.consumables.list[id].text)}</span></div>`);
+  for (let [u, ms] of Object.entries(run.marks)) if (ms.length && owned2(run).includes(u)) rows.push(`<div class="dinvr"><b>${Ne(zn(u))}</b> <em class="rar uncommon">marques</em><span>${ms.map((m) => Ne(d.marks.list[m].name + " : " + d.marks.list[m].text)).join("<br>")}</span></div>`);
+  return rows.length ? `<div class="card dinv"><div class="small muted">Reliques et objets · objets ${run.consumables.length}/${d.consumables.max}</div>${rows.join("")}</div>` : "";
+}
+var owned2 = (run) => run.team.concat(run.bench);
 function dunTeam(run, edit) {
-  let one = (u, side) => (edit ? `<button class="dchip ${p.dunSel === u ? "sel" : ""}" data-a="dunsel" data-v="${u}" data-side="${side}">${nn(u, "own")}</button>` : `<span class="dchip">${nn(u, "own")}</span>`),
+  let one = (u, side) => (edit ? `<button class="dchip ${p.dunSel === u ? "sel" : ""}" data-a="dunsel" data-v="${u}" data-side="${side}">${nn(u, "own")}${dunMk(u, run)}</button>` : `<span class="dchip">${nn(u, "own")}${dunMk(u, run)}</span>`),
     max = DunE.data.economy;
   let bench = run.bench.map((u) => one(u, "bench"));
   while (bench.length < max.benchMax) bench.push('<span class="dchip empty">banc</span>');
   return `<div class="card dteam"><div class="small muted">Équipe · Roi + ${run.team.length}/${max.teamMax} unités</div>
   <div class="team"><span class="dchip king">${nn(run.king, "own")}</span>${run.team.map((u) => one(u, "team")).join("")}</div>
   <div class="small muted">Banc</div><div class="team">${bench.join("")}</div></div>`;
+}
+function dunMeditation(run) {
+  let m = DunE.data.marks.list,
+    k = p.dunMark && run.room.markOffers.includes(p.dunMark) ? p.dunMark : null;
+  return `<div class="card"><b>Méditation</b><p class="small muted">Choisissez une marque, puis l'unité qui la reçoit.</p>
+  <div class="seg">${run.room.markOffers.map((x) => `<button class="opt ${k === x ? "on" : ""}" data-a="dunmarkpick" data-v="${x}"><b>${Ne(m[x].name)}</b><span>${Ne(m[x].text)}</span></button>`).join("")}</div>
+  ${k ? `<div class="team">${owned2(run).map((u) => (DunE.markEligible(run, k, u) ? `<button class="dchip" data-a="dunmarkunit" data-v="${u}">${nn(u, "own")}${dunMk(u, run)}</button>` : `<span class="dchip empty" title="Ne peut pas recevoir cette marque">${nn(u, "own")}</span>`)).join("")}</div>` : ""}</div>`;
 }
 function dunReshuffle(run, barracks) {
   let u = p.dunSel,
@@ -63933,11 +64144,11 @@ function dunNodeInfo(run, id) {
     h += `<p class="small muted">${Ne(foeName)} · IA ${To(n.enc.ia)}${n.enc.mana ? ` · +${n.enc.mana} mana` : ""} · Roi ${n.enc.pv} PV · ${n.enc.first === 0 ? "vous jouez en premier" : "l'adversaire joue en premier"}${n.enc.gold ? ` · butin ${n.enc.gold} or` : ""}</p><div class="team">${[king, ...units].map((u) => nn(u, "foe")).join("")}</div>${dunTags(n.enc.mods ?? [], n.enc.affixes ?? [])}`;
   } else
     h += `<p class="small muted">${{
-      camp: "Remaniement de l'équipe, puis une action : Provisions" + (n.veilleur ? " ou Prière (un Rejeu)." : "."),
+      camp: "Remaniement de l'équipe, puis une action : Provisions (or + un objet), Méditer (une marque)" + (n.veilleur ? " ou Prière (un Rejeu)." : "."),
       barracks: "Recrutez une unité, remaniez votre équipe, congédiez si besoin.",
-      shop: "Pas encore ouvert dans cette version.",
+      shop: "Achetez unités, reliques et objets ; Sursis, relance du stock, vente d'unités.",
       event: "Pas encore ouvert dans cette version.",
-      chest: "Pas encore ouvert dans cette version.",
+      chest: "Une relique, mais le coffre est parfois piégé (malédiction Chaînes).",
       puzzle: "Pas encore ouvert dans cette version.",
     }[n.type]}</p>`;
   return h;
@@ -63960,7 +64171,7 @@ function dunMap(run) {
           used = run.visited.includes(n.id) && run.visited.includes(m.id);
         lines += `<line class="${used ? "used" : sel.has(m.id) && n.id === run.pos ? "go" : ""}" x1="${x(n)}" y1="${y(n)}" x2="${x(m)}" y2="${y(m)}"/>`;
       }
-      let vis = n.type === "boss" || n.row <= curRow + DunE.data.map.visibleRows || run.visited.includes(n.id),
+      let vis = n.type === "boss" || n.row <= curRow + DunE.data.map.visibleRows + DunE.fxSum(run, "visibleRows") || DunE.fxAny(run, "reveal") || run.visited.includes(n.id),
         t = vis ? n.type : "unk",
         pick = p.dunNode === n.id;
       nodes += `<button class="dn ${t}${sel.has(n.id) ? " go" : ""}${n.id === run.pos ? " cur" : ""}${run.visited.includes(n.id) ? " done" : ""}${pick ? " pick" : ""}" style="left:${x(n)}%;top:${y(n)}px" data-a="dunnode" data-v="${n.id}" ${sel.has(n.id) || vis ? "" : "disabled"}>${vis ? DunE.data.rooms[n.type].icon : "?"}</button>`;
@@ -64000,13 +64211,15 @@ function BC() {
     ${dunMap(run)}
     ${pn2 ? `<div class="card dinfo stick">${dunNodeInfo(run, pn2)}<button class="btn" data-a="dunenter">Entrer</button></div>` : ""}
     <div class="dlegend small muted">${["combat", "elite", "event", "camp", "shop", "barracks", "chest", "puzzle", "boss"].map((k) => `<span><i class="dn mini ${k}">${DunE.data.rooms[k].icon}</i>${DUN_RW[k]}</span>`).join("")}</div>
-    ${dunTeam(run, false)}`;
+    ${dunTeam(run, false)}${dunInv(run)}`;
   } else if (ph === "prefight") {
     let f = DunE.fightSetup(run);
     body = `<div class="card"><div class="row between"><b>${f.foe.boss ? "BOSS · " : f.kind === "elite" ? "ÉLITE · " : ""}${Ne(f.foe.name)}</b></div>
     <p class="small muted">IA ${To(f.foe.bot)}${f.foe.mana ? ` · +${f.foe.mana} mana` : ""} · Roi ${f.foe.pv} PV · ${f.me === 0 ? "vous jouez en premier" : "l'adversaire joue en premier"}</p>
     <div class="team">${[f.foe.king, ...f.foe.units].map((u) => nn(u, "foe")).join("")}</div>${dunTags(f.mods, f.affixes)}</div>
     <div class="card"><div class="small muted">Votre équipe</div><div class="team">${[run.king, ...f.own].map((u) => nn(u, "own")).join("")}</div></div>
+    ${DunE.hasRelic(run, "etendard") ? `<div class="card"><div class="small muted">Étendard : l'unité qui commence avec un bouclier</div><div class="team">${f.own.map((u) => `<button class="dchip ${(run.standard && f.own.includes(run.standard) ? run.standard : f.own[0]) === u ? "sel" : ""}" data-a="dunstandard" data-v="${u}">${nn(u, "own")}</button>`).join("")}</div></div>` : ""}
+    ${dunInv(run)}
     ${run.retry ? '<div class="card dwarn"><b>Sursis utilisé</b><p class="small muted">Vous rejouez ce combat : même adversaire, même équipe. Vous pouvez changer votre placement.</p></div>' : ""}
     <button class="btn" data-a="dunfight">${run.retry ? "Rejouer le combat" : "Combattre"}</button>`;
   } else if (ph === "reward") {
@@ -64014,17 +64227,59 @@ function BC() {
     body = `<div class="hero"><h1>Victoire !</h1><p class="muted">${last ? `+${last.gold} or. ` : ""}Recrutez : il vous faut ${DunE.data.economy.teamMax} unités (${run.team.length}/${DunE.data.economy.teamMax}).</p></div>
     ${dunOffers(run, run.room.offers, "Recruter")}
     <button class="btn ghost" data-a="dunskip">Passer (+${DunE.data.economy.skipRecruitGold} or)</button>${dunTeam(run, false)}`;
+  } else if (ph === "loot") {
+    let gold = DunE.data.loot.relicSkipGold;
+    body = `<div class="hero"><h1>${run.room.source === "boss" ? "Boss vaincu !" : "Élite vaincu !"}</h1><p class="muted">Choisissez une relique : elle vous suit jusqu'à la fin de la run.</p></div>
+    <div class="seg">${run.room.offers.map((id) => dunRelicOpt(id, "off", p.pick === id)).join("")}</div>
+    ${p.pick ? '<button class="btn" data-a="dunloot">Prendre cette relique</button>' : ""}
+    <button class="btn ghost" data-a="dunlootskip">Passer (+${Math.round(gold * (1 + DunE.fxSum(run, "goldPct") / 100))} or)</button>${dunInv(run)}`;
+  } else if (ph === "chest") {
+    let r = run.room.result;
+    body = `<div class="card"><b>${DunE.data.rooms.chest.icon} Coffre</b><p class="small muted">${r ? "" : "Une relique repose ici. Parfois, le coffre est piégé."}</p></div>`;
+    if (!run.room.opened) body += `<button class="btn" data-a="dunchest">Ouvrir le coffre</button><button class="btn ghost" data-a="dunleave">Partir sans l'ouvrir</button>`;
+    else
+      body += `<div class="seg">${r.relic ? dunRelicOpt(r.relic, "noop", !0) : `<p class="muted">Le coffre est vide : +${r.gold} or.</p>`}</div>
+      ${r.trap ? `<div class="card dwarn"><b>Piégé !</b><p class="small muted">${Ne(DunE.data.curses.chaines.name)} : ${Ne(DunE.data.curses.chaines.text)} (2 combats)</p></div>` : r.hooked ? '<div class="card"><b>Le Crochet désamorce le piège.</b></div>' : ""}
+      <button class="btn" data-a="dunleave">Continuer</button>${dunInv(run)}`;
+  } else if (ph === "shop") {
+    let d = DunE.data,
+      S = d.shop,
+      full = run.team.length >= d.economy.teamMax && run.bench.length >= d.economy.benchMax,
+      stockH = run.room.stock
+        .map((it, i) => {
+          let nm, tx, rl;
+          if (it.t === "unit") ((nm = zn(it.id)), (tx = xt[it.id].effet), (rl = { common: "commun", uncommon: "peu commun", rare: "rare" }[DunE.rarityOf[it.id]]));
+          else if (it.t === "relic") ((nm = d.relics[it.id].name), (tx = d.relics[it.id].text), (rl = dunRarLbl(it.id)));
+          else ((nm = d.consumables.list[it.id].name), (tx = d.consumables.list[it.id].text), (rl = "objet"));
+          let off = it.sold || run.gold < it.price || (it.t === "cons" && run.consumables.length >= d.consumables.max);
+          return `<button class="opt ${off ? "off" : ""}" data-a="dunbuy" data-v="${i}" ${off ? "disabled" : ""}><div class="row">${it.t === "unit" ? nn(it.id, "own") : ""}<div><b>${Ne(nm)} <em class="rar ${it.t === "relic" ? d.relics[it.id].rarity : it.t === "unit" ? DunE.rarityOf[it.id] : "common"}">${rl}</em></b><span>${Ne(tx)}</span></div><span class="price">${it.sold ? "vendu" : "◆ " + it.price}</span></div></button>`;
+        })
+        .join(""),
+      rr = DunE.rerollPrice(run.room),
+      slot = run.reprieves.length < run.reprieveMax,
+      svc = (what, label, price, ok) => `<button class="opt ${ok && run.gold >= price ? "" : "off"}" data-a="dunservice" data-v="${what}" ${ok && run.gold >= price ? "" : "disabled"}><b>${label}</b><span class="price">◆ ${price}</span></button>`;
+    body = `<div class="card"><b>${d.rooms.shop.icon} Marchand</b><p class="small muted">Vous avez ${run.gold} or. Objets : ${run.consumables.length}/${d.consumables.max}.</p></div>
+    <div class="seg">${stockH}</div>
+    ${p.dunBuyRep !== null && p.dunBuyRep !== undefined ? `<div class="card"><div class="small muted">Plus de place : choisissez l'unité remplacée.</div><div class="team">${owned2(run).map((u) => `<button class="dchip" data-a="dunbuyrep" data-v="${u}">${nn(u, "own")}</button>`).join("")}</div><button class="btn ghost" data-a="dunbuyno">Annuler</button></div>` : ""}
+    <h2 class="sec">Services</h2><div class="seg">
+    <button class="opt ${run.gold >= rr ? "" : "off"}" data-a="dunreroll" ${run.gold >= rr ? "" : "disabled"}><b>Relancer le stock</b><span class="price">◆ ${rr}</span></button>
+    ${svc("rejeu", "Acheter un Rejeu", S.sursis.rejeu, slot)}${svc("phylactere", "Acheter un Phylactère (Roi relevé à 1 PV)", S.sursis.phylactere, slot)}${svc("grand", "Acheter un Grand Phylactère (2 PV)", S.sursis.grand, slot)}
+    ${run.curses.length ? svc("removecurse", "Retirer une malédiction", S.removeCurse, !0) : ""}</div>
+    ${slot ? "" : '<p class="small muted">Vos deux emplacements de Sursis sont pleins.</p>'}
+    <div class="small muted">Vendre une unité (+${d.economy.sellUnitGold} or, il en reste au moins ${d.economy.startUnits})</div>
+    <div class="team">${owned2(run).map((u) => `<button class="dchip" data-a="dunsell" data-v="${u}" ${run.team.length + run.bench.length <= d.economy.startUnits ? "disabled" : ""}>${nn(u, "own")}${dunMk(u, run)}</button>`).join("")}</div>
+    <button class="btn" data-a="dunleave">Quitter le marchand</button>${dunInv(run)}`;
   } else if (ph === "camp") {
     let n = DunE.node(run, run.pos),
       E = DunE.data.economy,
       done = run.room.used,
       pray = n.veilleur && !run.prayed[run.act] && run.reprieves.length < run.reprieveMax;
     body = `<div class="card"><b>♨ ${n.veilleur ? "Camp du Veilleur" : "Camp"}</b><p class="small muted">${n.veilleur ? "Le dernier feu avant le boss de l'acte. " : ""}Remaniez votre équipe, puis choisissez une action.</p></div>
-    ${dunReshuffle(run, false)}
-    <div class="seg"><button class="opt ${done ? "off" : ""}" data-a="duncamp" data-v="provisions" ${done ? "disabled" : ""}><b>Provisions</b><span>+${E.provisionsGold} or.</span></button>
+    ${run.room.markOffers ? dunMeditation(run) : dunReshuffle(run, false)}
+    <div class="seg"><button class="opt ${done || run.room.markOffers ? "off" : ""}" data-a="duncamp" data-v="provisions" ${done || run.room.markOffers ? "disabled" : ""}><b>Provisions</b><span>+${E.provisionsGold} or et un objet tiré au hasard${run.consumables.length >= DunE.data.economy.consumableMax ? " (vos emplacements d'objets sont pleins : pas d'objet)" : ""}.</span></button>
     ${n.veilleur ? `<button class="opt ${done || !pray ? "off" : ""}" data-a="duncamp" data-v="pray" ${done || !pray ? "disabled" : ""}><b>Prière</b><span>${run.prayed[run.act] ? "Déjà faite dans cet acte." : run.reprieves.length >= run.reprieveMax ? "Vos deux emplacements de Sursis sont pleins." : "Obtenez un Rejeu : rejouez un combat perdu."}</span></button>` : ""}
-    <button class="opt off" disabled><b>Méditer</b><span>Bientôt disponible.</span></button></div>
-    <button class="btn" data-a="dunleave">Quitter le camp</button>`;
+    <button class="opt ${done || run.room.markOffers || !owned2(run).some((u) => Object.keys(DunE.data.marks.list).some((k) => DunE.markEligible(run, k, u))) ? "off" : ""}" data-a="duncamp" data-v="meditate" ${done || run.room.markOffers ? "disabled" : ""}><b>Méditer</b><span>Choisissez une marque parmi 2 et donnez-la à une unité (2 marques au plus par unité).</span></button></div>
+    <button class="btn" data-a="dunleave" ${run.room.markOffers ? "disabled" : ""}>Quitter le camp</button>${dunInv(run)}`;
   } else if (ph === "barracks") {
     body = `<div class="card"><b>⚑ Caserne</b><p class="small muted">Recrutez une unité, remaniez votre équipe ou congédiez-en une.</p></div>
     ${run.room.recruited ? '<p class="muted small">Recrutement fait pour cette caserne.</p>' : dunOffers(run, run.room.offers, "Recruter")}
@@ -64036,7 +64291,7 @@ function BC() {
     let won = ph === "won",
       s = run.stats;
     body = `<div class="hero"><h1>${won ? "La Fosse est vaincue" : "La run s'arrête ici"}</h1><p class="muted">${won ? "Le Seigneur du Donjon est tombé." : `${Ne(run.result.by)} vous a vaincu à l'acte ${run.result.act}, salle ${run.result.row}.`}</p></div>
-    <div class="card"><div class="small muted">Bilan</div><p>${run.visited.length} salles franchies · ${s.wins} combat${s.wins > 1 ? "s" : ""} gagné${s.wins > 1 ? "s" : ""} · ${s.gold} or ramassé</p><div class="team">${[run.king, ...run.team, ...run.bench].map((u) => nn(u, "own")).join("")}</div></div>
+    <div class="card"><div class="small muted">Bilan</div><p>${run.visited.length} salles franchies · ${s.wins} combat${s.wins > 1 ? "s" : ""} gagné${s.wins > 1 ? "s" : ""} · ${s.gold} or ramassé</p><div class="team">${[run.king, ...run.team, ...run.bench].map((u) => nn(u, "own")).join("")}</div></div>${dunInv(run)}
     <button class="btn" data-a="dunquit">Nouvelle run</button>`;
   }
   St.innerHTML = `${dunBar(run)}${body}${ph === "over" || ph === "won" ? "" : '<button class="btn ghost" data-a="dunabandon">Abandonner la run</button>'}`;
@@ -64778,6 +65033,7 @@ function s0(e) {
   if (zt.busy?.()) return;
   let t = p.s;
   if (t.over || p.failed || p.solved || p.lessonDone || p.pass >= 0) return;
+  if (p.itemTgt) return dunItemClick(e);
   let n = t.current === p.me && !p.thinking,
     i = n ? $t(t) : [];
   if (n && p.skill && p.sel !== null) {
@@ -65862,6 +66118,49 @@ St.addEventListener("click", (e) => {
       return (dunDo((a) => DunE.enterNode(a, p.dunNode)), (p.dunNode = null));
     case "dunfight":
       return dunStartCombat();
+    case "dunitems":
+      return ((p.itemMenu = !p.itemMenu), oe());
+    case "dunuse":
+      return dunUse(i);
+    case "itemcancel":
+      return ((p.itemTgt = null), oe());
+    case "carnetpick": {
+      let a = +i;
+      if (p.carnet.sel === null || p.carnet.sel === a) return ((p.carnet.sel = p.carnet.sel === a ? null : a), oe());
+      Vh(p.s, p.s.pieces[p.carnet.sel], p.s.pieces[a]);
+    }
+    case "carnetskip":
+      return ((p.carnet = null), oe(), !p.hot && p.s.current === pn() && id());
+    case "dunloot":
+      return p.pick ? dunDo((a) => DunE.lootPick(a, p.pick)) : void 0;
+    case "dunlootskip":
+      return dunDo((a) => DunE.lootSkip(a));
+    case "dunchest":
+      return dunDo((a) => DunE.chestOpen(a));
+    case "dunbuy": {
+      let a = dunRun(),
+        it = a?.room?.stock?.[+i];
+      if (!it) return;
+      if (it.t === "unit" && a.team.length >= DunE.data.economy.teamMax && a.bench.length >= DunE.data.economy.benchMax && !a.room.stock[+i].sold) return ((p.dunBuyRep = +i), oe());
+      return dunDo((r) => DunE.shopBuy(r, +i));
+    }
+    case "dunbuyrep": {
+      let a = p.dunBuyRep;
+      p.dunBuyRep = null;
+      return dunDo((r) => DunE.shopBuy(r, a, i));
+    }
+    case "dunbuyno":
+      return ((p.dunBuyRep = null), oe());
+    case "dunreroll":
+      return dunDo((a) => DunE.shopReroll(a));
+    case "dunservice":
+      return dunDo((a) => DunE.shopService(a, i));
+    case "dunmarkpick":
+      return ((p.dunMark = i), oe());
+    case "dunmarkunit":
+      return p.dunMark ? dunDo((a) => DunE.markApply(a, p.dunMark, i)) : (Ao("Choisissez d'abord une marque."), void 0);
+    case "dunstandard":
+      return dunDo((a) => DunE.setStandard(a, i));
     case "dunabandon":
       return ((p.dunQuit = !0), oe());
     case "dunquitno":
@@ -65886,6 +66185,8 @@ St.addEventListener("click", (e) => {
       return dunDo((a) => DunE.toTeam(a, p.dunSel));
     case "dundismiss":
       return dunDo((a) => DunE.dismiss(a, p.dunSel));
+    case "dunsell":
+      return dunDo((a) => DunE.dismiss(a, i));
     case "dunrecruit": {
       let a = p.pick;
       if (!a) return;
@@ -66171,6 +66472,11 @@ l0();
 window.__duel = {
   eu: Eu,
   dunApply: (e, t, n) => (dunTerrain(e, t.terrain), dunStatuses(e, t, n)),
+  dunLoad,
+  skCost,
+  endTurn: (e) => GE(e),
+  hit: (e, t) => LE(e, t),
+  immo: (e) => Gs(e),
   dunDl: dlNow,
   vlnow: () => VlNow(),
   get dun() {

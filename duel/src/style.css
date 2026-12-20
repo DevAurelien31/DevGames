@@ -4687,3 +4687,16 @@ button.dchip.sel {
 .dtag span {
   color: var(--muted);
 }
+
+/* ── Donjon, lot 3 : reliques, objets, marchand ── */
+.rar.epic { color: #c084fc; }
+.rar.legendary { color: #fb923c; }
+.rar.cursed { color: #f87171; }
+.dinv { display: grid; gap: 6px; }
+.dinvr { display: grid; gap: 2px; padding: 6px 0; border-top: 1px solid rgba(255,255,255,.08); }
+.dinvr:first-of-type { border-top: 0; }
+.dinvr span { font-size: .82rem; opacity: .8; }
+.dinvr.curse b { color: #f87171; }
+.dmk { display: block; font-style: normal; font-size: .62rem; opacity: .85; text-align: center; line-height: 1.1; }
+.price { margin-left: auto; font-weight: 700; white-space: nowrap; color: #fbbf24; align-self: center; }
+.opt .row { align-items: center; gap: 8px; }

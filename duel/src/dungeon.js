@@ -380,7 +380,10 @@
         reprieveMax: E.reprieveMax,
         prayed: {},
         relics: [],
-        marks: [],
+        marks: {},
+        consumables: [],
+        curses: [],
+        standard: null,
         draft: null,
         room: null,
         fight: null,
@@ -404,6 +407,92 @@
     };
     const err = (msg) => ({ error: msg });
     const owned = (run) => run.team.concat(run.bench);
+
+    // ───────────── Lot 3 : reliques, marques, consommables ─────────────
+    const RELICS = data.relics,
+      MARKS = data.marks.list,
+      CONS = data.consumables.list,
+      LOOT = data.loot,
+      SHOP = data.shop;
+    const hasRelic = (run, id) => run.relics.includes(id);
+    const fxSum = (run, key) => run.relics.reduce((a, id) => a + (+RELICS[id].fx[key] || 0), 0);
+    const fxAny = (run, key) => run.relics.some((id) => RELICS[id].fx[key]);
+    const gain = (run, n) => {
+      const g = Math.round(n * (1 + fxSum(run, "goldPct") / 100));
+      run.gold += g;
+      run.stats.gold += g;
+      return g;
+    };
+    const choiceCount = (run) => LOOT.choices + fxSum(run, "choices");
+    const slotFree = (run) => run.reprieves.length < run.reprieveMax;
+    const RAR_ORDER = ["legendary", "epic", "rare", "uncommon", "common"];
+
+    function relicTakable(run, id) {
+      const r = RELICS[id];
+      if (!r) return false;
+      if (r.fx.sursis) return slotFree(run);
+      if (run.relics.includes(id)) return false;
+      if (r.requires && !r.requires.includes(run.king)) return false;
+      return true;
+    }
+    // tire `count` reliques distinctes ; repli vers les raretés inférieures si une rareté est épuisée
+    function drawRelics(rng, run, weights, count, opts) {
+      opts = opts || {};
+      const out = [];
+      const taken = new Set(opts.exclude || []);
+      const ok = (id, rar) =>
+        RELICS[id].rarity === rar && !taken.has(id) && relicTakable(run, id) && (!RELICS[id].source || (opts.allowSource || []).includes(RELICS[id].source)) && !(opts.noSursis && RELICS[id].fx.sursis);
+      const lowest = Math.max(...Object.keys(weights).map((r) => RAR_ORDER.indexOf(r)));
+      for (let n = 0; n < count; n++) {
+        const w = Object.assign({}, weights);
+        let id = null;
+        while (!id && Object.keys(w).length) {
+          const rar = rng.weighted(w);
+          const pool = Object.keys(RELICS).filter((x) => ok(x, rar));
+          if (pool.length) id = rng.pick(pool);
+          else delete w[rar];
+        }
+        for (let i = lowest; !id && i < RAR_ORDER.length; i++) {
+          const pool = Object.keys(RELICS).filter((x) => ok(x, RAR_ORDER[i]));
+          if (pool.length) id = rng.pick(pool);
+        }
+        if (!id) break;
+        taken.add(id);
+        out.push(id);
+      }
+      return out;
+    }
+    function grantRelic(run, id) {
+      const r = RELICS[id];
+      if (!r) return err("relique inconnue");
+      if (r.fx.sursis) {
+        if (!slotFree(run)) return err("vos emplacements de Sursis sont pleins");
+        run.reprieves.push({ type: r.fx.sursis });
+      } else {
+        if (run.relics.includes(id)) return err("relique déjà possédée");
+        run.relics.push(id);
+      }
+      log(run, { t: "relic", id });
+      return run;
+    }
+    function forgetUnit(run, unit) {
+      delete run.marks[unit];
+      if (run.standard === unit) run.standard = null;
+    }
+    function addCurse(run, id) {
+      const c = run.curses.find((x) => x.id === id);
+      if (c) c.left += 2;
+      else run.curses.push({ id, left: data.curses[id].left });
+    }
+    function drawConsumable(rng, exclude) {
+      const keys = Object.keys(CONS).filter((k) => !(exclude || []).includes(k));
+      return rng.pick(keys.length ? keys : Object.keys(CONS));
+    }
+    const markEligible = (run, key, unit) => {
+      const m = MARKS[key];
+      const mk = run.marks[unit] || [];
+      return (!m.units || m.units.includes(unit)) && mk.length < data.marks.max && !mk.includes(key);
+    };
 
     function draftPick(run, units) {
       if (run.phase !== "draft") return err("pas en phase de draft");
@@ -435,7 +524,15 @@
         run.room = { used: false };
       } else if (n.type === "barracks") {
         run.phase = "barracks";
-        run.room = { offers: drawUnits(sub(run, "barracks", id), data.barracksWeights, E.recruitOffers, owned(run)), recruited: false };
+        run.room = { offers: drawUnits(sub(run, "barracks", id), data.barracksWeights, E.recruitOffers + fxSum(run, "choices"), owned(run)), recruited: false };
+      } else if (n.type === "shop") {
+        run.phase = "shop";
+        run.room = { rerolls: 0, stock: shopStock(run, id, 0) };
+      } else if (n.type === "chest") {
+        const rng = sub(run, "chest", id);
+        const relic = drawRelics(rng, run, LOOT.chest, 1)[0] || null;
+        run.phase = "chest";
+        run.room = { relic, trapped: rng.next() < data.chest.trapChance, opened: false, result: null };
       } else {
         run.phase = "placeholder";
         run.room = { type: n.type };
@@ -483,39 +580,92 @@
       foe.pv = enc.pv;
       const rng = sub(run, "setup", run.pos);
       const own = run.team.slice();
-      const affixes = (enc.affixes || []).filter((a) => !(a === "enchaine" && own.length <= data.economy.startUnits));
-      const setup = { terrain: enc.terrain || null, timer: enc.timer || 0, foe: {}, own: {} };
+      let affixes = (enc.affixes || []).filter((a) => !(a === "enchaine" && own.length <= data.economy.startUnits));
+      const mods = (enc.mods || []).slice();
+      let terrain = enc.terrain ? JSON.parse(JSON.stringify(enc.terrain)) : null;
+      let first = enc.first,
+        fmana = foe.mana,
+        fpv = foe.pv;
+      if (!n.enc.boss && fxSum(run, "extraAffix") > 0) {
+        const pool = Object.keys(data.affixes).filter((a) => !affixes.includes(a));
+        const a = rng.pick(pool);
+        affixes = affixes.concat(a);
+        if (a === "riche") fmana += 1;
+        if (a === "garde") fpv += 1;
+        if (a === "sans_pitie") {
+          const lvl = +foe.bot.slice(1);
+          if (lvl < 9) foe.bot = "R" + (lvl + 1);
+          else fmana += 1;
+        }
+        if (a === "embuscade") first = 0;
+      }
+      if (fxAny(run, "fogHalf") && !mods.includes("brouillard") && sub(run, "oeil", run.pos).next() < 0.5) {
+        mods.push("brouillard");
+        terrain = Object.assign({ walls: [], traps: [], mana: [], hiddenTraps: false, tide: null }, terrain || {}, { fog: true });
+      }
+      foe.mana = fmana;
+      foe.pv = fpv;
+      const setup = { terrain, timer: mods.includes("chrono") ? data.encounters.timerShort : 0, foe: {}, own: {} };
       if (affixes.includes("blinde")) setup.foe.shield = true;
       if (affixes.includes("hatif")) setup.foe.firstMoves = 1;
       if (affixes.includes("fantomatique")) setup.foe.ghost = [rng.int(foe.units.length)];
       if (affixes.includes("enchaine")) setup.own.immo = [rng.int(own.length)];
-      run.fight = { nodeId: run.pos, kind: n.type, act: run.act, row: n.row, me: enc.first === 0 ? 0 : 1, foe, own, gold: enc.gold, mods: (enc.mods || []).slice(), affixes, setup };
+      run.fight = { nodeId: run.pos, kind: n.type, act: run.act, row: n.row, me: first === 0 ? 0 : 1, foe, own, gold: enc.gold, mods, affixes, setup };
       return run.fight;
     }
 
-    function fightResult(run, won) {
+    function bossOffers(run) {
+      const rng = sub(run, "loot", run.pos);
+      const k = choiceCount(run);
+      let out = [];
+      if (run.act === 2 && relicTakable(run, "grand_phylactere")) {
+        out.push("grand_phylactere");
+        out = out.concat(drawRelics(rng, run, LOOT.boss["2"], k - 1, { exclude: out }));
+      } else out = drawRelics(rng, run, LOOT.boss[String(run.act)], k);
+      return out;
+    }
+    function fightResult(run, won, info) {
       if (run.phase !== "prefight" || !run.fight) return err("pas de combat en cours");
       const f = run.fight;
       const n = node(run, run.pos);
       run.stats.fights++;
+      // un Phylactère déclenché en combat est consommé, que le combat soit gagné ou non
+      if (info && info.revived) {
+        const i = run.reprieves.findIndex((r) => r.type === info.revived);
+        if (i >= 0) {
+          run.reprieves.splice(i, 1);
+          log(run, { t: "revive", kind: info.revived });
+        }
+      }
       if (won) {
         run.stats.wins++;
-        run.gold += f.gold;
-        run.stats.gold += f.gold;
-        log(run, { t: "win", node: run.pos, gold: f.gold, retries: run.retry ? run.retry.count : 0 });
+        const g = gain(run, f.gold);
+        log(run, { t: "win", node: run.pos, gold: g, retries: run.retry ? run.retry.count : 0 });
         run.fight = null;
         run.retry = null;
+        for (const c of run.curses) c.left--;
+        run.curses = run.curses.filter((c) => c.left > 0);
+        const k = choiceCount(run);
         if (n.type === "combat" && run.team.length < E.teamMax) {
           run.phase = "reward";
-          run.room = { offers: drawUnits(sub(run, "reward", run.pos), data.drawWeights[String(run.act)], E.recruitOffers, owned(run)) };
+          run.room = { offers: drawUnits(sub(run, "reward", run.pos), data.drawWeights[String(run.act)], E.recruitOffers + fxSum(run, "choices"), owned(run)) };
           return run;
+        }
+        if (n.type === "elite" || (n.type === "boss" && run.act < 3)) {
+          const offers = n.type === "elite" ? drawRelics(sub(run, "loot", run.pos), run, LOOT.elite[String(run.act)], k) : bossOffers(run);
+          if (offers.length) {
+            run.phase = "loot";
+            run.room = { offers, source: n.type };
+            return run;
+          }
         }
         return advance(run);
       }
       run.stats.losses++;
       log(run, { t: "loss", node: run.pos });
-      if (run.reprieves.length) {
-        const used = run.reprieves.shift();
+      const ri = run.reprieves.findIndex((r) => r.type === "rejeu");
+      if (ri >= 0) {
+        const used = run.reprieves.splice(ri, 1)[0];
         run.retry = { nodeId: run.pos, count: (run.retry ? run.retry.count : 0) + 1 };
         log(run, { t: "reprieve", kind: used.type });
         return run; // même combat, rejoué à l'identique
@@ -537,6 +687,7 @@
         if (i >= 0) run.team[i] = unit;
         else if ((i = run.bench.indexOf(replace)) >= 0) run.bench[i] = unit;
         else return err("unité à remplacer introuvable");
+        forgetUnit(run, replace);
       }
       return run;
     }
@@ -551,11 +702,205 @@
     }
     function rewardSkip(run) {
       if (run.phase !== "reward") return err("pas de récompense");
-      run.gold += E.skipRecruitGold;
-      run.stats.gold += E.skipRecruitGold;
-      log(run, { t: "skip", gold: E.skipRecruitGold });
+      const g = gain(run, E.skipRecruitGold);
+      log(run, { t: "skip", gold: g });
       return advance(run);
     }
+    function lootPick(run, id) {
+      if (run.phase !== "loot") return err("pas de butin");
+      if (!run.room.offers.includes(id)) return err("relique non proposée");
+      const r = grantRelic(run, id);
+      if (r.error) return r;
+      return advance(run);
+    }
+    function lootSkip(run) {
+      if (run.phase !== "loot") return err("pas de butin");
+      const g = gain(run, LOOT.relicSkipGold);
+      log(run, { t: "skip", gold: g });
+      return advance(run);
+    }
+    function chestOpen(run) {
+      if (run.phase !== "chest") return err("pas de coffre");
+      if (run.room.opened) return err("coffre déjà ouvert");
+      const rm = run.room;
+      rm.opened = true;
+      rm.result = { relic: rm.relic, gold: 0, trap: false, hooked: false };
+      if (rm.relic) {
+        const r = grantRelic(run, rm.relic);
+        if (r.error) {
+          rm.relic = null;
+          rm.result.relic = null;
+        }
+      }
+      if (!rm.result.relic) rm.result.gold = gain(run, 50);
+      if (rm.trapped) {
+        if (fxAny(run, "noTrap")) rm.result.hooked = true;
+        else {
+          addCurse(run, data.chest.curse);
+          rm.result.trap = true;
+        }
+      }
+      log(run, { t: "chest", relic: rm.result.relic, trap: rm.result.trap });
+      return run;
+    }
+
+    // ───────────── Marchand ─────────────
+    function shopStock(run, nodeId, nth) {
+      const rng = sub(run, "shop", nodeId, nth);
+      const act = String(run.act);
+      const items = [];
+      for (const u of drawUnits(rng, data.drawWeights[act], SHOP.units, owned(run))) items.push({ t: "unit", id: u, price: SHOP.price.unit[rarityOf[u]] });
+      const taken = new Set();
+      const sellable = (id, rar) => RELICS[id].rarity === rar && !RELICS[id].source && !RELICS[id].fx.sursis && !taken.has(id) && relicTakable(run, id);
+      for (let i = 0; i < SHOP.relics; i++) {
+        let id = null;
+        if (run.act >= SHOP.cursedFromAct && rng.next() < SHOP.cursedChance) {
+          const pool = Object.keys(RELICS).filter((x) => sellable(x, "cursed"));
+          if (pool.length) id = rng.pick(pool);
+        }
+        if (!id) {
+          let rar = rng.weighted(SHOP.relicWeights[act]);
+          if (rar === "rare" && run.act === 3 && rng.next() < SHOP.epicChanceAct3) rar = "epic";
+          for (let k = RAR_ORDER.indexOf(rar); !id && k < RAR_ORDER.length; k++) {
+            const pool = Object.keys(RELICS).filter((x) => sellable(x, RAR_ORDER[k]));
+            if (pool.length) id = rng.pick(pool);
+          }
+        }
+        if (!id) continue;
+        taken.add(id);
+        const r = RELICS[id];
+        const price = r.rarity === "cursed" ? Math.round(SHOP.price.relic[r.tier] * (1 - SHOP.price.cursedDiscount)) : SHOP.price.relic[r.rarity];
+        items.push({ t: "relic", id, price });
+      }
+      const cs = [];
+      for (let i = 0; i < SHOP.consumables; i++) {
+        const id = drawConsumable(rng, cs);
+        cs.push(id);
+        items.push({ t: "cons", id, price: SHOP.price.consumable });
+      }
+      return items;
+    }
+    const rerollPrice = (room) => SHOP.reroll.base + SHOP.reroll.step * room.rerolls;
+    function shopBuy(run, index, replace) {
+      if (run.phase !== "shop") return err("pas de marchand");
+      const it = run.room.stock[index];
+      if (!it || it.sold) return err("article indisponible");
+      if (run.gold < it.price) return err("pas assez d'or");
+      if (it.t === "unit") {
+        const r = addUnit(run, it.id, replace);
+        if (r.error) return r;
+        if (replace) forgetUnit(run, replace);
+      } else if (it.t === "relic") {
+        const r = grantRelic(run, it.id);
+        if (r.error) return r;
+      } else {
+        if (run.consumables.length >= E.consumableMax) return err("vos " + E.consumableMax + " emplacements d'objets sont pleins");
+        run.consumables.push(it.id);
+      }
+      run.gold -= it.price;
+      it.sold = true;
+      log(run, { t: "buy", item: it.t, id: it.id, price: it.price });
+      return run;
+    }
+    function shopReroll(run) {
+      if (run.phase !== "shop") return err("pas de marchand");
+      const price = rerollPrice(run.room);
+      if (run.gold < price) return err("pas assez d'or");
+      run.gold -= price;
+      run.room.rerolls++;
+      run.room.stock = shopStock(run, run.pos, run.room.rerolls);
+      return run;
+    }
+    function shopService(run, what) {
+      if (run.phase !== "shop") return err("pas de marchand");
+      if (what === "removecurse") {
+        if (!run.curses.length) return err("aucune malédiction à retirer");
+        if (run.gold < SHOP.removeCurse) return err("pas assez d'or");
+        run.gold -= SHOP.removeCurse;
+        run.curses.shift();
+      } else if (SHOP.sursis[what] !== undefined) {
+        if (!slotFree(run)) return err("vos emplacements de Sursis sont pleins");
+        if (run.gold < SHOP.sursis[what]) return err("pas assez d'or");
+        run.gold -= SHOP.sursis[what];
+        run.reprieves.push({ type: what });
+      } else return err("service inconnu");
+      log(run, { t: "service", what });
+      return run;
+    }
+    function spendConsumable(run, id) {
+      const i = run.consumables.indexOf(id);
+      if (i < 0) return err("objet introuvable");
+      run.consumables.splice(i, 1);
+      return run;
+    }
+    function setStandard(run, unit) {
+      if (!hasRelic(run, "etendard")) return err("pas d'Étendard");
+      if (!run.team.includes(unit)) return err("unité hors équipe");
+      run.standard = unit;
+      return run;
+    }
+
+    // ───────────── Préparation du combat : effets des reliques, marques, malédictions ─────────────
+    function loadout(run) {
+      const f = run.fight;
+      const own = f ? f.own : run.team;
+      const rng = sub(run, "load", run.pos);
+      const L = {
+        hh: { mana: 0, token: 0, hp: 0 },
+        foe: { mana: 0 },
+        maxMana: 0,
+        timer: 0,
+        own: { shield: [], ghost: [], vif: [], rb: [], cd: [], vamp: [], relance: [], immo: [], kingShield: false },
+        fx: { revive: 0, reviveKind: "", aegis: 0, thorns: 0, incense: 0, chain: 0 },
+        carnet: false,
+        sceptre: 0,
+        grimoire: false,
+        cons: run.consumables.slice(),
+      };
+      const add = (list, i) => {
+        if (i >= 0 && !list.includes(i)) list.push(i);
+      };
+      for (const id of run.relics) {
+        const x = RELICS[id].fx;
+        L.hh.mana += x.mana || 0;
+        L.hh.token += x.token || 0;
+        L.hh.hp += x.kingHp || 0;
+        L.foe.mana += x.foeMana || 0;
+        L.timer += x.timer || 0;
+        if (x.maxMana) L.maxMana = Math.max(L.maxMana, x.maxMana);
+        if (x.kingShield) L.own.kingShield = true;
+        if (x.carnet) L.carnet = true;
+        if (x.teamGhost) own.forEach((_, i) => add(L.own.ghost, i));
+        L.fx.incense += x.incense || 0;
+        L.fx.thorns += x.thorns || 0;
+        L.fx.chain += x.chain || 0;
+        L.fx.aegis += x.aegis || 0;
+        L.sceptre += x.sceptre || 0;
+        if (x.grimoire) L.grimoire = true;
+      }
+      const banners = fxSum(run, "bannerShields");
+      if (banners) for (const i of rng.shuffle(own.map((_, i) => i)).slice(0, banners)) add(L.own.shield, i);
+      if (hasRelic(run, "etendard")) add(L.own.shield, Math.max(0, own.indexOf(run.standard && own.includes(run.standard) ? run.standard : own[0])));
+      const rv = run.reprieves.find((r) => r.type === "grand") || run.reprieves.find((r) => r.type === "phylactere");
+      if (rv) {
+        L.fx.reviveKind = rv.type;
+        L.fx.revive = rv.type === "grand" ? 2 : 1;
+      }
+      own.forEach((u, i) => {
+        for (const m of run.marks[u] || []) {
+          if (m === "vif") add(L.own.vif, i);
+          else if (m === "allonge") add(L.own.rb, i);
+          else if (m === "econome") add(L.own.cd, i);
+          else if (m === "veilleur") add(L.own.ghost, i);
+          else if (m === "bouclier") add(L.own.shield, i);
+          else if (m === "vampire") add(L.own.vamp, i);
+          else if (m === "relance") add(L.own.relance, i);
+        }
+      });
+      for (const c of run.curses) if (c.id === "chaines" && own.length) add(L.own.immo, rng.int(own.length));
+      return L;
+    }
+
 
     const canReshuffle = (run) => run.phase === "camp" || run.phase === "barracks";
     function swap(run, a, b) {
@@ -587,7 +932,7 @@
       return run;
     }
     function dismiss(run, unit) {
-      if (run.phase !== "barracks") return err("congédier : seulement à la caserne");
+      if (run.phase !== "barracks" && run.phase !== "shop") return err("congédier : seulement à la caserne ou chez le marchand");
       let i = run.bench.indexOf(unit);
       if (i >= 0) run.bench.splice(i, 1);
       else {
@@ -597,6 +942,7 @@
         run.team.splice(i, 1);
       }
       run.gold += E.sellUnitGold;
+      forgetUnit(run, unit);
       log(run, { t: "dismiss", unit });
       return run;
     }
@@ -615,8 +961,15 @@
       if (run.room.used) return err("une seule action par camp");
       const n = node(run, run.pos);
       if (what === "provisions") {
-        run.gold += E.provisionsGold;
-        run.stats.gold += E.provisionsGold;
+        gain(run, E.provisionsGold);
+        if (run.consumables.length < E.consumableMax) run.consumables.push(drawConsumable(sub(run, "prov", run.pos)));
+      } else if (what === "meditate") {
+        if (run.room.markOffers) return err("choisissez une marque");
+        const rng = sub(run, "meditate", run.pos);
+        const keys = Object.keys(MARKS).filter((k) => owned(run).some((u) => markEligible(run, k, u)));
+        if (!keys.length) return err("aucune marque applicable à vos unités");
+        run.room.markOffers = rng.shuffle(keys).slice(0, data.marks.offers);
+        return run;
       } else if (what === "pray") {
         if (!n.veilleur) return err("la Prière n'est possible qu'au Camp du Veilleur");
         if (run.prayed[run.act]) return err("Prière déjà faite dans cet acte");
@@ -628,8 +981,20 @@
       log(run, { t: "camp", what });
       return run;
     }
+    function markApply(run, key, unit) {
+      if (run.phase !== "camp" || !run.room.markOffers) return err("pas de méditation en cours");
+      if (!run.room.markOffers.includes(key)) return err("marque non proposée");
+      if (!owned(run).includes(unit)) return err("unité introuvable");
+      if (!markEligible(run, key, unit)) return err("cette unité ne peut pas recevoir cette marque");
+      (run.marks[unit] = run.marks[unit] || []).push(key);
+      run.room.used = true;
+      run.room.markOffers = null;
+      log(run, { t: "mark", key, unit });
+      return run;
+    }
     function leaveRoom(run) {
-      if (run.phase !== "camp" && run.phase !== "barracks" && run.phase !== "placeholder") return err("rien à quitter");
+      if (!["camp", "barracks", "placeholder", "shop", "chest"].includes(run.phase)) return err("rien à quitter");
+      if (run.phase === "camp" && run.room.markOffers) return err("choisissez une marque avant de partir");
       return advance(run);
     }
 
@@ -638,13 +1003,20 @@
     function load(str) {
       try {
         const r = typeof str === "string" ? JSON.parse(str) : str;
-        return r && r.v === VERSION && r.map && r.phase ? r : null;
+        if (!(r && r.v === VERSION && r.map && r.phase)) return null;
+        if (Array.isArray(r.marks)) r.marks = {};
+        r.marks = r.marks || {};
+        r.consumables = r.consumables || [];
+        r.curses = r.curses || [];
+        r.relics = r.relics || [];
+        if (r.standard === undefined) r.standard = null;
+        return r;
       } catch (e) {
         return null;
       }
     }
 
-    return { data, newRun, draftPick, selectable, enterNode, fightSetup, fightResult, rewardPick, rewardSkip, swap, toBench, toTeam, dismiss, barracksRecruit, campAction, leaveRoom, serialize, load, genAct, validateRows, node, rarityOf, makeRng, hash, VERSION };
+    return { lootPick, lootSkip, chestOpen, shopBuy, shopReroll, shopService, shopStock, rerollPrice, spendConsumable, setStandard, loadout, markApply, markEligible, grantRelic, relicTakable, drawRelics, addCurse, hasRelic, fxSum, fxAny, choiceCount, gain, data, newRun, draftPick, selectable, enterNode, fightSetup, fightResult, rewardPick, rewardSkip, swap, toBench, toTeam, dismiss, barracksRecruit, campAction, leaveRoom, serialize, load, genAct, validateRows, node, rarityOf, makeRng, hash, VERSION };
   }
 
   return { create, makeRng, hash, VERSION };

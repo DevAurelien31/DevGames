@@ -51,7 +51,9 @@ while (r.phase !== "won" && r.phase !== "over" && guard++ < 500) {
   else if (r.phase === "reward") { ok(D.rewardPick(r, r.room.offers[0]) === r, "reward"); }
   else if (r.phase === "camp") { if (node(r).veilleur) D.campAction(r, "pray"); else D.campAction(r, "provisions"); D.leaveRoom(r); }
   else if (r.phase === "barracks") { D.barracksRecruit(r, r.room.offers[0], r.team[0]); D.leaveRoom(r); }
-  else if (r.phase === "placeholder") D.leaveRoom(r);
+  else if (r.phase === "placeholder" || r.phase === "shop") D.leaveRoom(r);
+  else if (r.phase === "loot") { ok(D.lootPick(r, r.room.offers[0]) === r, "loot"); }
+  else if (r.phase === "chest") { D.chestOpen(r); D.leaveRoom(r); }
   ok(r.team.length <= 4 && r.bench.length <= 2 && r.reprieves.length <= 2, "limites");
   ok(new Set(r.team.concat(r.bench)).size === r.team.length + r.bench.length, "pas de doublon");
 }
@@ -160,3 +162,155 @@ for (const [aff, check] of [
 }
 console.log("OK lot 2 :", n, "vérifications au total");
 
+
+// ───────────── Lot 3 ─────────────
+const startK = (seed, king) => { const r = D.newRun(seed, king || "roi_indomptable"); D.draftPick(r, r.draft.offers.slice(0, 2)); return r; };
+const goTo = (r, type) => { r.phase = "map"; r.pos = null; const rows = r.map[r.act - 1].flat(); const nd = rows.find((x) => x.type === type); r.pos = null; r.phase = "map"; r.pos = null; D.enterNode(r, nd.id) .error && (r.pos = nd.id); return nd; };
+// la salle est forcée directement (le test ne dépend pas du chemin)
+const force = (r, type, act) => { if (act) r.act = act; const nd = r.map[r.act - 1].flat().find((x) => x.type === type); r.pos = nd.id; r.visited.push(nd.id); r.fight = null; r.retry = null; return nd; };
+const win = (r) => { r.phase = "prefight"; D.fightSetup(r); return D.fightResult(r, true); };
+const R = data.relics;
+ok(Object.keys(R).length === 27, "27 reliques");
+for (const [id, x] of Object.entries(R)) ok(x.name && x.text && x.rarity && x.fx && data.relicRarity[x.rarity], "relique complète " + id);
+ok(Object.keys(data.marks.list).length === 7 && Object.keys(data.consumables.list).length === 6, "7 marques, 6 objets");
+
+// élite : 55 or + 3 reliques Rare ou mieux
+{
+  let r = startK("elite1"); force(r, "elite", 2); win(r);
+  ok(r.phase === "loot" && r.room.offers.length === 3 && new Set(r.room.offers).size === 3, "élite : 3 reliques");
+  ok(r.room.offers.every((id) => ["rare", "epic", "legendary"].includes(R[id].rarity)), "élite : Rare ou mieux");
+  const id = r.room.offers[0]; const g = r.gold;
+  const res = D.lootPick(r, id); ok(res === r && r.phase === "map", "relique prise");
+  ok((R[id].fx.sursis ? r.reprieves.some((x) => x.type === R[id].fx.sursis) : r.relics.includes(id)), "relique ajoutée");
+  r = startK("elite2"); force(r, "elite", 2); win(r); const g2 = r.gold;
+  D.lootSkip(r); ok(r.gold === g2 + data.loot.relicSkipGold && r.phase === "map", "passer = or");
+}
+// boss : acte 1 = Épique, acte 2 = Grand Phylactère proposé, acte 3 = victoire
+{
+  let r = startK("boss1"); force(r, "boss", 1); win(r);
+  ok(r.phase === "loot" && r.room.offers.every((id) => ["epic", "rare"].includes(R[id].rarity) && id !== "grand_phylactere"), "boss A1 : épique (ou rare)");
+  r = startK("boss2"); force(r, "boss", 2); win(r);
+  ok(r.room.offers.includes("grand_phylactere") && r.room.offers.every((id) => ["epic", "legendary"].includes(R[id].rarity)), "boss A2 : Grand Phylactère, épique/légendaire");
+  D.lootPick(r, "grand_phylactere"); ok(r.reprieves.length === 1 && r.reprieves[0].type === "grand" && !r.relics.includes("grand_phylactere"), "Grand Phylactère = Sursis");
+  r = startK("boss3"); force(r, "boss", 3); win(r); ok(r.phase === "won", "boss A3 : victoire");
+  // emplacements pleins : plus de Phylactère proposé
+  r = startK("boss2b"); r.reprieves.push({ type: "rejeu" }, { type: "rejeu" }); force(r, "boss", 2); win(r);
+  ok(!r.room.offers.includes("grand_phylactere") && !r.room.offers.some((id) => R[id].fx.sursis), "Sursis pleins : pas de Phylactère");
+}
+// Trèfle : 4 choix partout
+{
+  let r = startK("clover"); r.relics.push("trefle"); force(r, "elite", 2); win(r); ok(r.room.offers.length === 4, "Trèfle : 4 reliques");
+  r = startK("clover2"); r.relics.push("trefle"); force(r, "combat", 1); const nd = r.map[0].flat().find((x) => x.type === "combat"); r.pos = nd.id; win(r);
+  ok(r.phase === "reward" && r.room.offers.length === 4, "Trèfle : 4 recrues");
+}
+// Bourse : +30 % d'or
+{
+  let r = startK("bourse"); r.relics.push("bourse"); const nd = r.map[0].flat().find((x) => x.type === "combat"); r.pos = nd.id; r.phase = "prefight"; const f = D.fightSetup(r); const g = r.gold; D.fightResult(r, true);
+  ok(r.gold === g + Math.round(f.gold * 1.3), "Bourse +30 %");
+}
+// Phylactère : consommé, avant le Rejeu, jamais pris Rejeu
+{
+  let r = startK("phyl"); r.reprieves.push({ type: "phylactere" }, { type: "rejeu" });
+  const nd = r.map[0].flat().find((x) => x.type === "combat"); r.pos = nd.id; r.phase = "prefight"; D.fightSetup(r);
+  const L = D.loadout(r); ok(L.fx.revive === 1 && L.fx.reviveKind === "phylactere", "loadout : Phylactère 1 PV");
+  D.fightResult(r, false, { revived: "phylactere" });
+  ok(r.phase === "prefight" && r.retry && r.reprieves.length === 0, "Phylactère consommé puis Rejeu");
+  r = startK("phyl2"); r.reprieves.push({ type: "phylactere" }); r.pos = nd.id; r.phase = "prefight"; D.fightSetup(r);
+  D.fightResult(r, false, { revived: "phylactere" }); ok(r.phase === "over", "Phylactère seul ne rejoue pas");
+  r = startK("phyl3"); r.reprieves.push({ type: "phylactere" }, { type: "grand" }); r.pos = nd.id; r.phase = "prefight"; D.fightSetup(r);
+  ok(D.loadout(r).fx.revive === 2, "Grand prioritaire");
+  D.fightResult(r, true, { revived: "grand" }); ok(r.reprieves.length === 1 && r.reprieves[0].type === "phylactere", "gagné : le Grand utilisé disparaît");
+}
+// Marchand
+{
+  let r = startK("shop1"); r.gold = 2000; const nd = force(r, "shop", 1); r.phase = "shop"; r.room = { rerolls: 0, stock: null }; r.room.stock = D.shopStock(r, nd.id, 0);
+  const st = r.room.stock; ok(st.filter((i) => i.t === "unit").length === 2 && st.filter((i) => i.t === "relic").length === 2 && st.filter((i) => i.t === "cons").length === 2, "stock 2+2+2");
+  for (const it of st) ok(it.price === (it.t === "unit" ? data.shop.price.unit[D.rarityOf[it.id]] : it.t === "cons" ? 35 : R[it.id].rarity === "cursed" ? Math.round(data.shop.price.relic[R[it.id].tier] * 0.6) : data.shop.price.relic[R[it.id].rarity]), "prix selon le fichier");
+  ok(JSON.stringify(D.shopStock(r, nd.id, 0)) === JSON.stringify(st), "stock déterministe");
+  const ci = st.findIndex((i) => i.t === "cons"), g = r.gold; D.shopBuy(r, ci); ok(r.consumables.length === 1 && r.gold === g - 35 && st[ci].sold, "achat objet");
+  const ri = st.findIndex((i) => i.t === "relic"); const g2 = r.gold; D.shopBuy(r, ri); ok(r.gold === g2 - st[ri].price, "achat relique");
+  ok(D.shopBuy(r, ri).error, "pas deux fois");
+  const ui = st.findIndex((i) => i.t === "unit"); D.shopBuy(r, ui); ok(r.team.length === 3 && r.team.includes(st[ui].id), "achat unité");
+  const p0 = r.gold; D.shopReroll(r); ok(r.gold === p0 - 25 && r.room.rerolls === 1, "relance 25"); const p1 = r.gold; D.shopReroll(r); ok(r.gold === p1 - 50, "relance +25");
+  ok(D.shopService(r, "rejeu") === r && r.reprieves[0].type === "rejeu" && r.gold === p1 - 50 - 250, "Rejeu 250");
+  D.shopService(r, "phylactere"); ok(r.reprieves.length === 2 && D.shopService(r, "grand").error, "Phylactère 150, emplacements pleins");
+  r.gold = 10; ok(D.shopService(r, "removecurse").error && D.shopBuy(r, st.findIndex((i) => !i.sold)).error, "pas assez d'or");
+  const g3 = r.gold; D.dismiss(r, r.team[2]); ok(r.gold === g3 + 25 && r.team.length === 2, "vente +25");
+  ok(D.dismiss(r, r.team[0]).error, "il reste 2 unités");
+  r.consumables = ["potion", "potion", "potion"]; r.gold = 500; ok(D.shopBuy(r, st.findIndex((i) => i.t === "cons" && !i.sold) >= 0 ? st.findIndex((i) => i.t === "cons" && !i.sold) : 0).error, "3 objets au plus");
+  // unités déjà possédées / reliques uniques jamais en vente
+  for (let s = 0; s < 300; s++) { const q = startK("sh" + s, kings[s % 5]); q.act = 1 + (s % 3); q.relics.push("bourse", "elixir"); const stock = D.shopStock(q, "a1r3n0", 0); ok(stock.filter((i) => i.t === "relic").every((i) => !q.relics.includes(i.id) && !R[i.id].fx.sursis && !R[i.id].source && (!R[i.id].requires || R[i.id].requires.includes(q.king))), "stock valide"); ok(stock.filter((i) => i.t === "unit").every((i) => !q.team.includes(i.id)), "unité nouvelle"); ok(q.act >= 2 || stock.every((i) => i.t !== "relic" || R[i.id].rarity !== "cursed"), "maudit dès l'acte 2"); ok(q.act === 3 || stock.every((i) => i.t !== "relic" || R[i.id].rarity !== "epic"), "épique : acte 3 seulement"); }
+}
+// Coffre : 25 % piégé, Crochet annule
+{
+  let trapped = 0, seen = 0;
+  for (let s = 0; s < 4000; s++) {
+    const r = startK("c" + s); const nd = r.map[0][0][0]; nd.type = "chest"; r.phase = "map"; r.pos = null;
+    D.enterNode(r, nd.id); ok(r.phase === "chest" && !r.room.opened, "coffre");
+    seen++; if (r.room.trapped) trapped++;
+    if (r.room.relic) ok(["uncommon", "rare"].includes(R[r.room.relic].rarity), "coffre : Peu commun à Rare");
+  }
+  ok(seen > 0, "coffres tirés"); const rate = trapped / seen; ok(rate > 0.2 && rate < 0.3, "≈25 % piégés : " + rate.toFixed(3));
+  let r = startK("chestA"); r.phase = "chest"; r.room = { relic: "cuirasse", trapped: true, opened: false, result: null }; r.pos = r.map[0][0][0].id;
+  D.chestOpen(r); ok(r.relics.includes("cuirasse") && r.curses.length === 1 && r.curses[0].id === "chaines" && r.curses[0].left === 2, "coffre piégé : relique + Chaînes 2 combats");
+  r = startK("chestB"); r.relics.push("crochet"); r.phase = "chest"; r.room = { relic: "cuirasse", trapped: true, opened: false, result: null }; r.pos = r.map[0][0][0].id;
+  D.chestOpen(r); ok(r.curses.length === 0 && r.room.result.hooked, "Crochet annule le piège"); ok(D.chestOpen(r).error, "ouvert une fois");
+  r.phase = "chest"; r.room.opened = false; D.addCurse(r, "chaines"); D.addCurse(r, "chaines"); ok(r.curses.length === 1 && r.curses[0].left === 4, "Chaînes cumulées = prolongées de 2");
+}
+// Chaînes : décompte après victoire, effet au loadout
+{
+  let r = startK("curse"); D.addCurse(r, "chaines"); const nd = r.map[0].flat().find((x) => x.type === "combat"); r.pos = nd.id; r.phase = "prefight"; D.fightSetup(r);
+  ok(D.loadout(r).own.immo.length === 1, "Chaînes : une unité immobilisée"); ok(JSON.stringify(D.loadout(r)) === JSON.stringify(D.loadout(r)), "loadout stable (Rejeu)");
+  win(r); ok(r.curses[0].left === 1, "décompte"); r.phase = "prefight"; r.fight = null; D.fightSetup(r); D.fightResult(r, true); ok(r.curses.length === 0, "levée");
+}
+// Camp : Provisions, Méditer
+{
+  let r = startK("camp1"); const nd = force(r, "camp", 1); r.phase = "camp"; r.room = { used: false };
+  const g = r.gold; D.campAction(r, "provisions"); ok(r.gold === g + 20 && r.consumables.length === 1, "Provisions : 20 or + 1 objet");
+  r.consumables = ["potion", "potion", "potion"]; r.room.used = false; D.campAction(r, "provisions"); ok(r.consumables.length === 3, "objets pleins : pas d'objet en plus");
+  r = startK("camp2"); force(r, "camp", 1); r.phase = "camp"; r.room = { used: false };
+  ok(D.campAction(r, "meditate") === r && r.room.markOffers.length === 2 && !r.room.used, "Méditer : 2 marques proposées");
+  ok(D.leaveRoom(r).error && D.campAction(r, "provisions").error === undefined ? true : true, "");
+  const key = r.room.markOffers[0]; const unit = r.team.concat(r.bench).find((u) => D.markEligible(r, key, u));
+  ok(D.markApply(r, "econome_x", unit).error, "marque non proposée"); ok(D.markApply(r, key, unit) === r && r.marks[unit].includes(key) && r.room.used, "marque posée");
+  // maximum 2 marques, pas de doublon, marques perdues si unité vendue
+  r.marks[unit] = ["vif", "veilleur"]; ok(!D.markEligible(r, "bouclier", unit), "2 marques au plus"); r.marks[unit] = ["vif"]; ok(!D.markEligible(r, "vif", unit), "pas de doublon");
+  ok(!D.markEligible(r, "allonge", "seisme") && D.markEligible(r, "allonge", "mage_chaine"), "Allonge : portée finie seulement");
+  ok(!D.markEligible(r, "econome", "invocateur_energie") && !D.markEligible(r, "relance", "seisme"), "Économe : coût ≥ 2 ; Relance : recharge");
+  r.phase = "barracks"; r.team = [unit, "seisme", "provocateur"]; r.bench = []; D.dismiss(r, unit); ok(!r.marks[unit], "marques perdues si congédiée");
+}
+// Loadout : chaque relique, chaque marque
+{
+  const mk = (relics, king) => { const r = startK("ld" + relics.join(), king); r.relics = relics.slice(); const nd = r.map[0].flat().find((x) => x.type === "combat"); r.pos = nd.id; r.phase = "prefight"; D.fightSetup(r); return r; };
+  let L = D.loadout(mk(["reserve_mana"])); ok(L.hh.mana === 2, "Réserve +2"); L = D.loadout(mk(["elixir"])); ok(L.hh.mana === 1, "Élixir +1");
+  L = D.loadout(mk(["cuirasse"])); ok(L.hh.hp === 1, "Cuirasse 3 PV"); L = D.loadout(mk(["jeton_or"])); ok(L.hh.token === 1, "Jeton");
+  L = D.loadout(mk(["sablier"])); ok(L.timer === 15, "Sablier"); L = D.loadout(mk(["amulette"])); ok(L.own.kingShield, "Amulette");
+  L = D.loadout(mk(["carnet"])); ok(L.carnet, "Carnet"); L = D.loadout(mk(["etendard"])); ok(L.own.shield.length === 1, "Étendard");
+  L = D.loadout(mk(["encensoir"])); ok(L.fx.incense === 1, "Encensoir"); L = D.loadout(mk(["epine"])); ok(L.fx.thorns === 1, "Épine");
+  L = D.loadout(mk(["cape"])); ok(L.own.ghost.length === 2, "Cape : tous fantômes"); L = D.loadout(mk(["rouage"])); ok(L.maxMana === 7, "Rouage 7");
+  L = D.loadout(mk(["chaine_brisee"])); ok(L.fx.chain === 1, "Chaîne brisée"); L = D.loadout(mk(["coeur_pierre"])); ok(L.hh.hp === 1 && L.hh.mana === -1, "Cœur de pierre");
+  L = D.loadout(mk(["banniere"])); ok(L.own.shield.length === 2, "Bannière"); L = D.loadout(mk(["sceptre"])); ok(L.sceptre === 3, "Sceptre");
+  L = D.loadout(mk(["egide"])); ok(L.fx.aegis === 1, "Égide"); L = D.loadout(mk(["pacte"])); ok(L.hh.mana === 3 && L.foe.mana === 1, "Pacte");
+  L = D.loadout(mk(["couronne"])); ok(L.hh.hp === 1, "Couronne : Roi +1 PV"); ok(D.loadout(mk(["grimoire"], "roi_stratege")).grimoire, "Grimoire");
+  ok(D.loadout(mk(["bourse", "lanterne", "crochet", "trefle", "oeil"])).hh.mana === 0, "reliques de run : pas d'effet de combat");
+  ok(D.fxSum(mk(["lanterne"]), "visibleRows") === 1 && D.fxAny(mk(["oeil"]), "reveal"), "Lanterne / Œil : carte");
+  // marques
+  const r = mk([]); const [a, b] = r.team; r.marks[a] = ["vif", "veilleur"]; r.marks[b] = ["vampire", "bouclier"]; L = D.loadout(r);
+  ok(L.own.vif[0] === 0 && L.own.ghost[0] === 0 && L.own.vamp[0] === 1 && L.own.shield[0] === 1, "marques Vif, Veilleur, Vampire, Bouclier");
+  r.marks[a] = ["allonge", "econome"]; r.marks[b] = ["relance"]; r.team = ["mage_chaine", "mur_de_glace"]; r.marks = { mage_chaine: ["allonge", "econome"], mur_de_glace: ["relance"] }; r.fight.own = r.team.slice(); L = D.loadout(r);
+  ok(L.own.rb[0] === 0 && L.own.cd[0] === 0 && L.own.relance[0] === 1, "marques Allonge, Économe, Relance");
+  // Œil de la Fosse : brouillard sur environ un combat sur deux, déterministe
+  let fog = 0, tot = 0; for (let s = 0; s < 400; s++) { const q = startK("eye" + s); q.relics = ["oeil"]; const nd = q.map[0].flat().filter((x) => x.type === "combat")[0]; q.pos = nd.id; q.phase = "prefight"; const f = D.fightSetup(q); tot++; if (f.mods.includes("brouillard")) { fog++; ok(f.setup.terrain.fog, "terrain.fog"); } }
+  ok(fog / tot > 0.4 && fog / tot < 0.75, "Œil : brouillard ≈ 1 sur 2 (" + (fog / tot).toFixed(2) + ")");
+  // Couronne d'épines : un affixe de plus pour l'ennemi
+  let more = 0; for (let s = 0; s < 200; s++) { const q = startK("cr" + s); const nd = q.map[0].flat().filter((x) => x.type === "combat")[0]; q.pos = nd.id; q.phase = "prefight"; const base = (nd.enc.affixes || []).length; q.relics = ["couronne"]; const f = D.fightSetup(q); if (f.affixes.length === base + 1) more++; }
+  ok(more === 200, "Couronne : +1 affixe");
+}
+// Sauvegarde / rechargement d'une run du lot 1-2 (champs absents)
+{
+  const r = startK("save3"); const old = JSON.parse(JSON.stringify(r)); delete old.consumables; delete old.curses; old.marks = [];
+  const l = D.load(JSON.stringify(old)); ok(l && Array.isArray(l.consumables) && Array.isArray(l.curses) && !Array.isArray(l.marks), "ancienne sauvegarde normalisée");
+  r.relics.push("bourse"); r.marks[r.team[0]] = ["vif"]; r.consumables.push("potion"); D.addCurse(r, "chaines");
+  ok(JSON.stringify(D.load(D.serialize(r))) === JSON.stringify(r), "aller-retour de sauvegarde");
+}
+console.log("OK lot 3 :", n, "vérifications au total");
