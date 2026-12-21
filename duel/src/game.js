@@ -57519,11 +57519,30 @@ function Nv(e) {
       manaCells: e.manaCells,
       firstMoves: e.firstMoves,
       tide: e.tide,
+      fx: e.fx,
     }),
   );
 }
+// états chargés (énigmes, parties sauvegardées) : les champs ajoutés depuis reçoivent leur valeur neutre
+function dunNormState(t) {
+  for (let q of t.pieces) {
+    q.vif ??= 0;
+    q.rb ??= 0;
+    q.cd ??= 0;
+    q.vamp ??= !1;
+    q.relance ??= !1;
+    q.vampTurn ??= -1;
+    q.extraOnce ??= 0;
+    q.ghostLock ??= !1;
+  }
+  t.firstMoves ??= [0, 0];
+  t.manaCells ??= [];
+  t.tide ??= null;
+  t.fx ??= { revive: [0, 0], aegis: [0, 0], thorns: [0, 0], incense: [0, 0], chain: [0, 0], used: [0, 0], p2: [null, null], p2seed: [0, 0], p2text: ["", ""], msg: "" };
+  return t;
+}
 function Sl(e) {
-  let t = JSON.parse(JSON.stringify(e));
+  let t = dunNormState(JSON.parse(JSON.stringify(e)));
   return { ...t, occ: Int8Array.from(t.occ), trapAt: Int8Array.from(t.trapAt) };
 }
 var Fv = 1e6,
@@ -57534,13 +57553,24 @@ var Fv = 1e6,
     e.current === t
       ? e.mana[t] + e.token[t]
       : Math.min(e.mana[t], e.maxMana[t]) + 3 + e.token[t];
+// PV du Roi + ce qui le relève ou absorbe un coup (Phylactère, Égide)
+function effHpK(e, k) {
+  let f = e.fx,
+    o = k.owner,
+    v = k.hp;
+  if (f) {
+    if (f.revive[o] > 0 && !f.used[o]) v += f.revive[o];
+    if (f.aegis[o] > 0) v += 1;
+  }
+  return v;
+}
 function kn(e, t, n = cs) {
   if (e.over) return e.winner === t ? Fv : e.winner === 2 ? 0 : -Fv;
   let i = 1 - t,
     s = e.pieces[e.kingId[t]],
     a = e.pieces[e.kingId[i]],
     r = e.pieces,
-    o = 500 * (s.hp - a.hp),
+    o = 500 * (effHpK(e, s) - effHpK(e, a)),
     l = 0,
     c = 0,
     u = (d, f) => {
@@ -57609,10 +57639,10 @@ function kn(e, t, n = cs) {
   }
   if (
     ((o += 2.5 * (e.mana[t] + e.token[t] + e.energy[t])),
-    Math.min(l, Hv(e, i)) >= s.hp)
+    Math.min(l, Hv(e, i)) >= effHpK(e, s))
   )
     o -= 300;
-  if (Math.min(c, Hv(e, t)) >= a.hp) o += 250;
+  if (Math.min(c, Hv(e, t)) >= effHpK(e, a)) o += 250;
   return o;
 }
 var us = [
@@ -66586,6 +66616,7 @@ function l0() {
 l0();
 window.__duel = {
   eu: Eu,
+  nv: Nv,
   dunApply: (e, t, n) => (dunTerrain(e, t.terrain, 1 - n), dunStatuses(e, t, n)),
   dunLoad,
   skCost,

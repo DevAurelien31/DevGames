@@ -21,6 +21,20 @@ var J = 8,
   };
 function oe(e) {
   let t = JSON.parse(JSON.stringify(e));
+  for (let q of t.pieces) {
+    q.vif ??= 0;
+    q.rb ??= 0;
+    q.cd ??= 0;
+    q.vamp ??= !1;
+    q.relance ??= !1;
+    q.vampTurn ??= -1;
+    q.extraOnce ??= 0;
+    q.ghostLock ??= !1;
+  }
+  t.firstMoves ??= [0, 0];
+  t.manaCells ??= [];
+  t.tide ??= null;
+  t.fx ??= { revive: [0, 0], aegis: [0, 0], thorns: [0, 0], incense: [0, 0], chain: [0, 0], used: [0, 0], p2: [null, null], p2seed: [0, 0], p2text: ["", ""], msg: "" };
   return { ...t, occ: Int8Array.from(t.occ), trapAt: Int8Array.from(t.trapAt) };
 }
 var re = [
@@ -346,6 +360,21 @@ for (let e = 0; e < R; e++) {
     if ((I[e].push(o), o.length)) S[e].push(o[0]);
   }
 }
+// rayons de 3 cases (Allonge, Chaîne d'argent)
+var I3 = [];
+for (let e = 0; e < R; e++) {
+  I3.push([]);
+  for (let t = 0; t < 8; t++) {
+    let o = [];
+    for (let n = 1; n <= 3; n++) {
+      let r = y(e) + F[t][0] * n,
+        i = A(e) + F[t][1] * n;
+      if (!fe(r, i)) break;
+      o.push(r * P + i);
+    }
+    I3[e].push(o);
+  }
+}
 function Le(e) {
   return {
     id: e.id,
@@ -368,6 +397,13 @@ function Le(e) {
     sprintTurn: e.sprintTurn,
     freeAtk: e.freeAtk,
     ghostLock: e.ghostLock,
+    vif: e.vif,
+    rb: e.rb,
+    cd: e.cd,
+    vamp: e.vamp,
+    relance: e.relance,
+    vampTurn: e.vampTurn,
+    extraOnce: e.extraOnce,
   };
 }
 function Q(e) {
@@ -403,6 +439,7 @@ function Q(e) {
     manaCells: e.manaCells ? e.manaCells.slice() : [],
     firstMoves: e.firstMoves ? [e.firstMoves[0], e.firstMoves[1]] : [0, 0],
     tide: e.tide ? { every: e.tide.every, order: e.tide.order, next: e.tide.next, todo: e.tide.todo.slice() } : null,
+    fx: e.fx ? { revive: e.fx.revive.slice(), aegis: e.fx.aegis.slice(), thorns: e.fx.thorns.slice(), incense: e.fx.incense.slice(), chain: e.fx.chain.slice(), used: e.fx.used.slice(), p2: e.fx.p2.slice(), p2seed: e.fx.p2seed.slice(), p2text: e.fx.p2text.slice(), msg: e.fx.msg } : void 0,
   };
 }
 var M = (e, t) => e.occ[t] === -1,
@@ -414,7 +451,7 @@ var M = (e, t) => e.occ[t] === -1,
 function B(e, t, o) {
   let n = [];
   for (let r = 0; r < 8; r++) {
-    let i = I[t][r];
+    let i = (o > 2 ? I3 : I)[t][r];
     for (let a = 0; a < i.length && a < o; a++)
       if ((n.push({ cell: i[a], d: r, dist: a + 1 }), a === 0 && !M(e, i[0])))
         break;
@@ -459,10 +496,54 @@ var w = (e, t) => e.owner !== t.owner,
     e.mana[t] -= o;
   };
 function Me(e, t) {
-  if (((t.hp -= 1), e.suddenDeath || t.hp <= 0))
+  let f = e.fx,
+    o = t.owner;
+  if (f && f.aegis[o] > 0) return void (f.aegis[o] = 0);
+  if (((t.hp -= 1), f && f.thorns[o] > 0))
+    for (let a of S[t.idx]) {
+      let r = h(e, a);
+      if (r && r.owner !== o) L(r);
+    }
+  if (f && f.p2[o] && t.hp > 0) runPhase2(e, o);
+  if (f && !e.suddenDeath && t.hp <= 0 && f.revive[o] > 0 && !f.used[o]) return ((t.hp = f.revive[o]), (f.used[o] = f.revive[o]));
+  if (e.suddenDeath || t.hp <= 0)
     ((e.over = !0),
       (e.winner = 1 - t.owner),
       (e.reason = e.suddenDeath ? "mort subite" : "roi vaincu"));
+}
+// phase 2 d'un boss : une seule fois, quand son Roi perd son premier PV (copie exacte du jeu)
+function runPhase2(e, o) {
+  let f = e.fx,
+    list = f.p2[o],
+    k = e.pieces[e.kingId[o]],
+    a = (f.p2seed[o] ^ ((e.turnNo[0] * 131 + e.turnNo[1] * 7) | 0)) >>> 0,
+    rnd = () => ((a = (a + 1831565813) | 0), (a = Math.imul(a ^ (a >>> 15), a | 1)), (a ^= a + Math.imul(a ^ (a >>> 7), a | 61)), ((a ^ (a >>> 14)) >>> 0) / 4294967296);
+  f.p2[o] = null;
+  for (let x of list) {
+    if (x.op === "resetOnce") k.usedOnce = !1;
+    else if (x.op === "addMana") e.mana[o] = Math.max(e.mana[o], Math.min(e.maxMana[o], e.mana[o] + x.n));
+    else if (x.op === "setSkillCost") k.cd = x.n === 0 ? -99 : x.n - D[k.kind].cout;
+    else if (x.op === "grantShield") for (let q of e.pieces) q.owner === o && !q.king && (q.indShield = !0);
+    else if (x.op === "swapPieces") {
+      let c = e.pieces.filter((q) => q.owner === 1 - o && !q.king && q.idx >= 0);
+      for (let i = c.length - 1; i > 0; i--) {
+        let j = Math.floor(rnd() * (i + 1));
+        [c[i], c[j]] = [c[j], c[i]];
+      }
+      if (c.length >= 2) V(e, c[0], c[1]);
+    }
+  }
+  f.msg = f.p2text[o];
+}
+// coût réel d'une compétence (marque Économe, Encensoir, Grimoire)
+function skCost(e, t) {
+  if (t.cd <= -9) return 0;
+  let n = D[t.kind].cout;
+  if (n > 0) {
+    if (t.cd) n = Math.max(1, n + t.cd);
+    if (e.fx && e.fx.incense[t.owner] > 0) n = Math.max(1, n - 1);
+  }
+  return n;
 }
 var v = [{}],
   _ = (e) => e.immo !== 2,
@@ -598,7 +679,7 @@ var me = {
     gen(e, t) {
       let o = [];
       for (let n = 0; n < R; n++)
-        if (n !== t.idx && k(n, t.idx) <= 2 && se(e, n)) o.push({ cell: n });
+        if (n !== t.idx && k(n, t.idx) <= 2 + t.rb && se(e, n)) o.push({ cell: n });
       return o;
     },
     exec(e, t, o) {
@@ -631,7 +712,7 @@ var me = {
   telekinesiste: {
     gen(e, t) {
       let o = [];
-      for (let n of B(e, t.idx, p.x.tkRange1 ? 1 : 2)) {
+      for (let n of B(e, t.idx, (p.x.tkRange1 ? 1 : 2) + t.rb)) {
         let r = h(e, n.cell);
         if (!r || !w(t, r) || r.untargetable || r.antiCC) continue;
         for (let i of S[r.idx]) if (M(e, i)) o.push({ target: r.id, to: i });
@@ -655,7 +736,7 @@ var me = {
   mage_chaine: {
     gen(e, t) {
       let o = [];
-      for (let n of B(e, t.idx, 2)) {
+      for (let n of B(e, t.idx, 2 + t.rb)) {
         let r = h(e, n.cell);
         if (!r || !w(t, r) || r.untargetable) continue;
         let i = S[r.idx]
@@ -810,7 +891,7 @@ var me = {
     gen(e, t) {
       if (t.immo === 2) return [];
       let o = [];
-      for (let n of B(e, t.idx, p.x.illuRange1 ? 1 : 2)) {
+      for (let n of B(e, t.idx, (p.x.illuRange1 ? 1 : 2) + t.rb)) {
         let r = h(e, n.cell);
         if (!r || r.king || (r.untargetable && w(t, r))) continue;
         if (w(t, r) && r.antiCC) continue;
@@ -884,11 +965,12 @@ function _e(e, t, o) {
   if (n.passif || t.skillUsed || (n.once && t.usedOnce)) return;
   if (
     n.cooldown &&
+    !t.relance &&
     t.lastSkillTurn >= 0 &&
     e.turnNo[t.owner] - t.lastSkillTurn < 2
   )
     return;
-  if (!de(e, t.owner, n.cout)) return;
+  if (!de(e, t.owner, skCost(e, t))) return;
   for (let r of me[t.kind].gen(e, t)) o.push({ t: "skill", piece: t.id, ...r });
 }
 function pe(e) {
@@ -1040,12 +1122,20 @@ function X(e, t) {
       if (n.ghostLock) ((n.ghostLock = !1), (n.untargetable = !1));
       if (((n.attacked = !0), r.king)) Me(e, r);
       else L(r);
+      if (r.king && n.vamp && n.vampTurn !== e.turnNo[o]) ((n.vampTurn = e.turnNo[o]), (e.mana[o] += 1));
       break;
     }
     case "skill": {
       let n = e.pieces[t.piece],
         r = D[n.kind];
-      if ((ue(e, o, r.cout), (n.skillUsed = !0), r.once)) n.usedOnce = !0;
+      let cdOn = r.cooldown && n.lastSkillTurn >= 0 && e.turnNo[o] - n.lastSkillTurn < 2,
+        cost = skCost(e, n);
+      if (e.fx && e.fx.incense[o] > 0) e.fx.incense[o] = 0;
+      if (cdOn) n.relance = !1;
+      if ((ue(e, o, cost), (n.skillUsed = !0), r.once)) {
+        if (n.extraOnce > 0) n.extraOnce -= 1;
+        else n.usedOnce = !0;
+      }
       if (r.cooldown) n.lastSkillTurn = e.turnNo[o];
       if (n.ghostLock) ((n.ghostLock = !1), (n.untargetable = !1));
       me[n.kind].exec(e, n, t);
@@ -1078,7 +1168,7 @@ function Be(e, t) {
       ((n.antiImmo = !1), (n.antiCC = !1), (n.untargetable = !!n.ghostLock), n.immo === 1)
     )
       n.immo = 2;
-    ((n.movesLeft = (t === 1 && o === 1 ? p.p2FirstTurnMoves : 1) + (o === 1 && e.firstMoves ? e.firstMoves[t] : 0)),
+    ((n.movesLeft = (t === 1 && o === 1 ? p.p2FirstTurnMoves : 1) + (o === 1 && e.firstMoves ? e.firstMoves[t] : 0) + (o === 1 ? n.vif : 0)),
       (n.attacked = !1),
       (n.skillUsed = !1),
       (n.freeAtk = !1));
@@ -1115,6 +1205,10 @@ function dunCells(e, t) {
 }
 function Fe(e) {
   let t = e.current;
+  if (e.fx && e.fx.chain[1 - t] > 0) {
+    let n = e.pieces.find((i) => i.owner === 1 - t && i.immo === 1);
+    if (n) ((n.immo = 0), (e.fx.chain[1 - t] = 0));
+  }
   for (let o of e.pieces) {
     if (o.owner !== t) continue;
     if (o.immo === 2) ((o.immo = 0), (o.antiImmo = !0));
@@ -1146,13 +1240,24 @@ var be = (e, t) =>
   e.current === t
     ? e.mana[t] + e.token[t]
     : Math.min(e.mana[t], e.maxMana[t]) + 3 + e.token[t];
+// PV du Roi + ce qui le relève ou absorbe un coup (Phylactère, Égide) : l'IA voit ce que les reliques changent
+function effHp(e, k) {
+  let f = e.fx,
+    o = k.owner,
+    v = k.hp;
+  if (f) {
+    if (f.revive[o] > 0 && !f.used[o]) v += f.revive[o];
+    if (f.aegis[o] > 0) v += 1;
+  }
+  return v;
+}
 function O(e, t, o = q) {
   if (e.over) return e.winner === t ? ge : e.winner === 2 ? 0 : -ge;
   let n = 1 - t,
     r = e.pieces[e.kingId[t]],
     i = e.pieces[e.kingId[n]],
     a = e.pieces,
-    c = 500 * (r.hp - i.hp),
+    c = 500 * (effHp(e, r) - effHp(e, i)),
     u = 0,
     d = 0,
     m = (s, l) => {
@@ -1221,10 +1326,10 @@ function O(e, t, o = q) {
   }
   if (
     ((c += 2.5 * (e.mana[t] + e.token[t] + e.energy[t])),
-    Math.min(u, be(e, n)) >= r.hp)
+    Math.min(u, be(e, n)) >= effHp(e, r))
   )
     c -= 300;
-  if (Math.min(d, be(e, t)) >= i.hp) c += 250;
+  if (Math.min(d, be(e, t)) >= effHp(e, i)) c += 250;
   return c;
 }
 var ke = Error("timeout"),
@@ -1267,6 +1372,8 @@ function he(e) {
     n(e.energy[1]),
     n(e.current));
   for (let r of e.walls) (n(r.idx + 1000), n(r.expires));
+  for (let r of e.pieces) n(r.vif | (r.rb << 2) | ((r.cd + 100) << 4) | ((r.vamp ? 1 : 0) << 12) | ((r.relance ? 1 : 0) << 13) | (r.extraOnce << 14) | ((r.vampTurn + 1) << 16));
+  if (e.fx) for (let r of [0, 1]) n(e.fx.revive[r] * 1 + e.fx.aegis[r] * 5 + e.fx.thorns[r] * 11 + e.fx.incense[r] * 17 + e.fx.chain[r] * 23 + e.fx.used[r] * 31 + (e.fx.p2[r] ? 97 : 0) + r * 1000 + 3000);
   for (let r of e.traps) n(r.idx + 2000);
   return t + ":" + o;
 }
