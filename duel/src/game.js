@@ -61512,7 +61512,7 @@ var Ob = `<div class="rules">
     profile: null,
     puz: {},
     pyr: { best: 0, team: null },
-    dun: { run: null, best: 0, wins: 0 },
+    dun: { run: null, best: 0, wins: 0, runs: 0, bosses: 0, fights: 0, bestAct: 0, deaths: { 1: 0, 2: 0, 3: 0 } },
     tour: { run: null, wins: 0 },
     daily: {},
     ach: {},
@@ -63819,8 +63819,8 @@ function VlNow() {
         r = DunE.fightResult(s, i, { revived: p.s?.fx?.used[p.me] ? (t.load?.fx.reviveKind ?? "") : "" });
       if (!r.error) {
         n.dun.best = Math.max(n.dun.best, s.visited.length);
+        DunE.recordRun(n.dun, s);
         if (s.phase === "won") {
-          n.dun.wins++;
           p.flash = "Le Seigneur du Donjon est vaincu !";
         } else if (s.phase === "over") p.flash = "Plus de Sursis : la run est terminée.";
         else if (i) p.flash = `Victoire : +${s.log.filter((l) => l.t === "win").pop()?.gold ?? 0} or.`;
@@ -64289,7 +64289,8 @@ function BC() {
     St.innerHTML = `<div class="row between"><h2>Donjon</h2>${Ki()}</div>
     <div class="card"><b>La Fosse</b><p class="small muted">${Ne(DunE.data.scenarios.fosse.tagline)}</p>
     <p class="small muted">Trois actes, une quinzaine de combats, une carte à choisir salle après salle. Vous partez avec votre Roi et deux unités, 40 or et aucun Sursis. Seul le Roi peut mourir : une défaite met fin à la run, sauf si vous portez un Sursis (Rejeu). Les adversaires jouent du niveau Émeraude à Challenger, avec de l'avance. Presque personne n'arrive au bout.</p>
-    <p class="small muted">Meilleure run : ${save.dun.best} salle${save.dun.best > 1 ? "s" : ""} · Victoires : ${save.dun.wins}</p></div>
+    <p class="small muted">Meilleure run : ${save.dun.best} salle${save.dun.best > 1 ? "s" : ""} · Victoires : ${save.dun.wins}</p>
+    ${save.dun.runs ? `<p class="small muted">Runs : ${save.dun.runs} · Combats : ${save.dun.fights} · Boss vaincus : ${save.dun.bosses} · Acte le plus loin : ${save.dun.bestAct} · Défaites par acte : ${save.dun.deaths[1]} / ${save.dun.deaths[2]} / ${save.dun.deaths[3]}</p>` : ""}</div>
     <h2>Choisissez votre Roi</h2>
     <div class="grid">${Nt.map((i) => `<button class="ucard" data-a="dunstart" data-v="${i}">${nn(i, "own")}<span class="nm">${dunNm(i)}</span></button>`).join("")}</div>`;
     return;
@@ -64409,10 +64410,13 @@ function BC() {
   } else if (ph === "placeholder") {
     body = `<div class="card"><b>${DunE.data.rooms[run.room.type].icon} ${DUN_RW[run.room.type]}</b><p class="muted small">Cette salle n'est pas encore ouverte dans cette version : rien ne s'y passe pour l'instant.</p></div><button class="btn" data-a="dunleave">Continuer</button>`;
   } else if (ph === "over" || ph === "won") {
+    if (DunE.recordRun(save.dun, run)) wn();
     let won = ph === "won",
       s = run.stats;
     body = `<div class="hero"><h1>${won ? "La Fosse est vaincue" : "La run s'arrête ici"}</h1><p class="muted">${won ? "Le Seigneur du Donjon est tombé." : `${Ne(run.result.by)} vous a vaincu à l'acte ${run.result.act}, salle ${run.result.row}.`}</p></div>
     <div class="card"><div class="small muted">Bilan</div><p>${run.visited.length} salles franchies · ${s.wins} combat${s.wins > 1 ? "s" : ""} gagné${s.wins > 1 ? "s" : ""} · ${s.gold} or ramassé</p><div class="team">${[run.king, ...run.team, ...run.bench].map((u) => nn(u, "own")).join("")}</div></div>${dunInv(run)}
+    <details class="card djournal"><summary>Journal de run</summary><pre>${Ne(DunE.journal(run, zn))}</pre></details>
+    <button class="btn ghost" data-a="dunjournal">Copier le journal</button>
     <button class="btn" data-a="dunquit">Nouvelle run</button>`;
   }
   St.innerHTML = `${dunBar(run)}${body}${ph === "over" || ph === "won" ? "" : '<button class="btn ghost" data-a="dunabandon">Abandonner la run</button>'}`;
@@ -66278,6 +66282,23 @@ St.addEventListener("click", (e) => {
       let [w, x] = String(i).split(":");
       return dunDo((a) => DunE.shopService(a, w, x));
     }
+    case "dunjournal": {
+      let a = dunRun();
+      if (!a) return;
+      let txt = DunE.journal(a, zn),
+        done = () => Ao("Journal copié : collez-le où vous voulez."),
+        fallback = () => {
+          let ta = document.createElement("textarea");
+          ((ta.value = txt), (ta.style.position = "fixed"), (ta.style.opacity = "0"), document.body.appendChild(ta), ta.select());
+          try {
+            document.execCommand("copy") ? done() : Ao("Copie impossible : ouvrez le journal et sélectionnez le texte.");
+          } catch {
+            Ao("Copie impossible : ouvrez le journal et sélectionnez le texte.");
+          }
+          ta.remove();
+        };
+      return navigator.clipboard?.writeText ? navigator.clipboard.writeText(txt).then(done, fallback) : fallback();
+    }
     case "dunev":
       return dunDo((a) => DunE.eventChoose(a, i));
     case "dunevpick":
@@ -66640,6 +66661,15 @@ window.__duel = {
   },
   legalActions: $t,
   applyAction: Dt,
+  ai: {
+    levels: Ln,
+    bots: ep,
+    setScale: (v) => {
+      jE = v;
+    },
+    mkRng: (seed) => new fs(seed >>> 0),
+    zb: Zb,
+  },
   sv: Ze,
   PUZZLES: Cn,
   run: Ii,

@@ -4715,3 +4715,6 @@ button.dchip.sel {
 .evl.good, .evl.gold { color: #86efac; }
 .evl.bad { color: #fca5a5; }
 .evl.info { color: #a1a1aa; }
+
+.djournal summary { cursor: pointer; font-weight: 600; }
+.djournal pre { white-space: pre-wrap; word-break: break-word; font-size: 12px; line-height: 1.45; margin: 8px 0 0; max-height: 50vh; overflow: auto; color: #cbd5e1; }

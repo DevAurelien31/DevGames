@@ -494,3 +494,56 @@ console.log("OK lot 4 :", n, "vérifications au total");
   D.leaveRoom(r); ok(r.phase === "map", "salle refermée");
 }
 console.log("OK lot 5 :", n, "vérifications au total");
+
+// ───────────── Lot 6 : journal de run et statistiques de profil ─────────────
+{
+  const nm = (x) => "<" + x + ">";
+  // défaite précoce
+  let r = startK("jr1", "roi_stratege"); { const sl = D.selectable(r); D.node(r, sl[0]).type = "combat"; D.enterNode(r, sl[0]); } D.fightSetup(r); D.fightResult(r, false);
+  ok(r.phase === "over", "défaite sans Sursis");
+  let j = D.journal(r, nm);
+  ok(j.includes("DÉFAITE à l'acte 1") && j.includes("Graine : jr1") && j.includes("Roi : <roi_stratege>") && j.includes("Départ : "), "en-tête : issue, graine, Roi, départ");
+  ok(j.includes("ROUTE") && j.includes("Combat") && j.includes("→ défaite contre ") && j.includes("ÉQUIPE FINALE") && j.includes("Bilan : "), "route, défaite et équipe finale");
+  const dun = { best: 0, wins: 0 };
+  ok(D.recordRun(dun, r) === true && dun.runs === 1 && dun.deaths[1] === 1 && dun.fights === 1, "profil : une run, une défaite en acte 1");
+  ok(D.recordRun(dun, r) === false && dun.runs === 1, "profil : une seule prise en compte par run");
+  ok(D.recordRun(dun, startK("jr-enc")) === false, "run en cours : rien n'est compté");
+  // run gagnée : parcours complet avec Rejeu, événement, énigme
+  r = startK("jr2"); r.reprieves.push({ type: "rejeu" });
+  let guard = 0, fights = 0, lostOnce = false;
+  while (r.phase !== "won" && r.phase !== "over" && guard++ < 600) {
+    if (r.phase === "map") { const s = D.selectable(r); D.enterNode(r, s[guard % s.length]); }
+    else if (r.phase === "prefight") { D.fightSetup(r); fights++; if (!lostOnce && r.reprieves.length) { lostOnce = true; D.fightResult(r, false); } else D.fightResult(r, true); }
+    else if (r.phase === "reward") D.rewardPick(r, r.room.offers[0]);
+    else if (r.phase === "camp") { if (D.node(r, r.pos).veilleur) D.campAction(r, "pray"); else D.campAction(r, "provisions"); D.leaveRoom(r); }
+    else if (r.phase === "barracks") { D.barracksRecruit(r, r.room.offers[0], r.team[0]); D.leaveRoom(r); }
+    else if (r.phase === "event" || r.phase === "puzzle") resolveRoom(r);
+    else if (r.phase === "loot") D.lootPick(r, r.room.offers[0]);
+    else if (r.phase === "chest") { D.chestOpen(r); D.leaveRoom(r); }
+    else D.leaveRoom(r);
+  }
+  ok(r.phase === "won", "run gagnée pour le journal");
+  j = D.journal(r, nm);
+  ok(j.startsWith("DUEL DES ROIS · DONJON · LA FOSSE\\nVICTOIRE") || j.includes("VICTOIRE : La Fosse vaincue"), "journal de victoire");
+  ok(j.includes("Boss ") && j.includes("★ La Fosse est vaincue") && j.includes("Sursis utilisé") && j.includes("A1 · salle 1") && j.includes("A3 · salle"), "boss, Sursis, actes 1 à 3 présents");
+  ok(!/undefined|NaN|\[object/.test(j), "aucune valeur manquante dans le journal");
+  ok(j.split("\n").length > 30, "journal détaillé (" + j.split("\n").length + " lignes)");
+  const d2 = { best: 0, wins: 0 }; D.recordRun(d2, r); ok(d2.wins === 1 && d2.bestAct === 3 && d2.bosses === 3 && d2.runs === 1, "profil : victoire, 3 boss, acte 3");
+  // 300 runs tirées au hasard : le journal ne casse jamais
+  for (let s = 0; s < 300; s++) {
+    const q = startK("jf" + s, kings[s % 5]); let g = 0;
+    while (q.phase !== "won" && q.phase !== "over" && g++ < 600) {
+      if (q.phase === "map") { const sl = D.selectable(q); D.enterNode(q, sl[(g * 7 + s) % sl.length]); }
+      else if (q.phase === "prefight") { D.fightSetup(q); D.fightResult(q, (g + s) % 5 !== 0); }
+      else if (q.phase === "reward") D.rewardPick(q, q.room.offers[0]);
+      else if (q.phase === "camp") { D.campAction(q, "provisions"); D.leaveRoom(q); }
+      else if (q.phase === "barracks") { D.barracksRecruit(q, q.room.offers[0], q.team[0]); D.leaveRoom(q); }
+      else if (q.phase === "event" || q.phase === "puzzle") resolveRoom(q);
+      else if (q.phase === "loot") D.lootPick(q, q.room.offers[0]);
+      else if (q.phase === "chest") { D.chestOpen(q); D.leaveRoom(q); }
+      else D.leaveRoom(q);
+    }
+    const t = D.journal(q, nm); ok(t.length > 100 && !/undefined|NaN|\[object/.test(t), "journal sain " + s);
+  }
+}
+console.log("OK lot 6 (journal) :", n, "vérifications au total");

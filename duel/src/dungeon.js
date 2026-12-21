@@ -415,7 +415,7 @@
 
     const log = (run, entry) => {
       run.log.push(entry);
-      if (run.log.length > 120) run.log.shift();
+      if (run.log.length > 600) run.log.shift();
     };
     const node = (run, id) => {
       const m = /^a(\d+)r(\d+)n(\d+)$/.exec(id || "");
@@ -542,6 +542,7 @@
       const n = node(run, id);
       run.pos = id;
       run.visited.push(id);
+      log(run, { t: "enter", id, type: n.type, act: run.act, row: n.row });
       run.retry = null;
       run.fight = null;
       if (n.type === "combat" || n.type === "elite" || n.type === "boss") run.phase = "prefight";
@@ -700,6 +701,7 @@
       if (affixes.includes("fantomatique")) setup.foe.ghost = [rng.int(foe.units.length)];
       if (affixes.includes("enchaine")) setup.own.immo = [rng.int(own.length)];
       run.fight = { nodeId: run.pos, kind: n.type, act: run.act, row: n.row, me: first === 0 ? 0 : 1, foe, own, gold: enc.gold, mods, affixes, setup, reflet };
+      log(run, { t: "fight", foe: foe.name, kind: n.type, ia: foe.bot, mana: foe.mana, pv: foe.pv, units: foe.units.length, first: run.fight.me === 0 ? "vous" : "ennemi", mods: mods.slice(), affixes: affixes.slice(), reflet: !!reflet, boss: !!foe.boss });
       return run.fight;
     }
 
@@ -753,7 +755,7 @@
         return advance(run);
       }
       run.stats.losses++;
-      log(run, { t: "loss", node: run.pos });
+      log(run, { t: "loss", node: run.pos, by: f.foe.name });
       const ri = run.reprieves.findIndex((r) => r.type === "rejeu");
       if (ri >= 0) {
         const used = run.reprieves.splice(ri, 1)[0];
@@ -1291,6 +1293,68 @@
       return advance(run);
     }
 
+
+    // ───────────── Journal de run (texte copiable pour les discussions de joueurs) ─────────────
+    // `nm(id)` donne le nom affichable d'une unité ou d'un Roi ; sans lui, on écrit les identifiants.
+    function journal(run, nm) {
+      nm = nm || ((x) => x);
+      const L = [];
+      const rooms = data.rooms;
+      const sc = data.scenarios[run.scenario];
+      const outcome = run.phase === "won" ? "VICTOIRE : " + sc.name + " vaincue" : run.phase === "over" ? "DÉFAITE à l'acte " + run.result.act + ", salle " + run.result.row + " face à " + run.result.by : "RUN EN COURS (acte " + run.act + ")";
+      L.push("DUEL DES ROIS · DONJON · " + sc.name.toUpperCase());
+      L.push(outcome);
+      L.push("Graine : " + run.seed + " · Roi : " + nm(run.king));
+      const st = run.log.find((l) => l.t === "start");
+      if (st) L.push("Départ : " + st.team.map(nm).join(", "));
+      L.push("");
+      L.push("ROUTE");
+      const rel = (id) => data.relics[id].name;
+      const mods = (e) => (e.mods.length ? " · " + e.mods.map((m) => data.modifiers[m].name).join(", ") : "") + (e.affixes.length ? " · " + e.affixes.map((a) => data.affixes[a].name).join(", ") : "");
+      for (const e of run.log) {
+        if (e.t === "enter") L.push("A" + e.act + " · salle " + e.row + " — " + rooms[e.type].label);
+        else if (e.t === "fight") L.push("   " + (e.boss ? "Boss " : e.kind === "elite" ? "Élite " : "") + e.foe + " (" + e.units + " unités, IA " + e.ia + (e.mana ? ", +" + e.mana + " mana" : "") + ", Roi " + e.pv + " PV, " + e.first + " en premier" + (e.reflet ? ", Reflet" : "") + ")" + mods(e));
+        else if (e.t === "win") L.push("   → victoire, +" + e.gold + " or" + (e.retries ? " (après " + e.retries + " rejeu" + (e.retries > 1 ? "x" : "") + ")" : ""));
+        else if (e.t === "loss") L.push("   → défaite" + (e.by ? " contre " + e.by : ""));
+        else if (e.t === "reprieve") L.push("   ↺ Sursis utilisé (" + e.kind + ") : le combat est rejoué");
+        else if (e.t === "revive") L.push("   ✦ " + (e.kind === "grand" ? "Grand Phylactère" : "Phylactère") + " : le Roi est relevé");
+        else if (e.t === "recruit") L.push("   + recrue : " + nm(e.unit));
+        else if (e.t === "skip") L.push("   (butin passé, +" + e.gold + " or)");
+        else if (e.t === "dismiss") L.push("   − unité congédiée : " + nm(e.unit));
+        else if (e.t === "relic") L.push("   ◆ relique : " + rel(e.id));
+        else if (e.t === "chest") L.push("   ▣ coffre : " + (e.relic ? rel(e.relic) : "or") + (e.trap ? " (piégé)" : ""));
+        else if (e.t === "buy") L.push("   ◈ achat : " + (e.item === "relic" ? rel(e.id) : e.item === "unit" ? nm(e.id) : e.id) + " (" + e.price + " or)");
+        else if (e.t === "service") L.push("   ◈ service : " + e.what);
+        else if (e.t === "camp") L.push("   ♨ camp : " + e.what);
+        else if (e.t === "mark") L.push("   ✧ marque " + data.marks.list[e.key].name + " sur " + nm(e.unit));
+        else if (e.t === "event") L.push("   ? " + data.events[e.id].name + " : " + data.events[e.id].choices.find((c) => c.id === e.choice).label);
+        else if (e.t === "puzzle") L.push("   ♞ énigme " + (e.solved ? "résolue" : "échouée ou abandonnée"));
+        else if (e.t === "won") L.push("★ La Fosse est vaincue");
+      }
+      L.push("");
+      L.push("ÉQUIPE FINALE");
+      L.push("Roi " + nm(run.king) + " · " + run.team.map((u) => nm(u) + (run.marks[u] && run.marks[u].length ? " [" + run.marks[u].map((m) => data.marks.list[m].name).join(", ") + "]" : "")).join(", ") + (run.bench.length ? " · banc : " + run.bench.map(nm).join(", ") : ""));
+      L.push("Reliques : " + (run.relics.length ? run.relics.map(rel).join(", ") : "aucune") + (run.reprieves.length ? " · Sursis : " + run.reprieves.map((r) => r.type).join(", ") : ""));
+      if (run.curses.length || run.blessing) L.push("Effets : " + run.curses.map((c) => data.curses[c.id].name).concat(run.blessing ? [data.blessings[run.blessing.id].name] : []).join(", "));
+      const s = run.stats;
+      L.push("Bilan : " + run.visited.length + " salles · " + s.wins + " combat" + (s.wins > 1 ? "s" : "") + " gagné" + (s.wins > 1 ? "s" : "") + " · " + s.losses + " perdu" + (s.losses > 1 ? "s" : "") + " · " + s.gold + " or ramassé");
+      return L.join("\n");
+    }
+    // statistiques de profil, mises à jour une seule fois à la fin d'une run
+    function recordRun(dun, run) {
+      if (run.recorded || (run.phase !== "over" && run.phase !== "won")) return false;
+      run.recorded = true;
+      dun.runs = (dun.runs || 0) + 1;
+      dun.best = Math.max(dun.best || 0, run.visited.length);
+      dun.fights = (dun.fights || 0) + run.stats.fights;
+      dun.bosses = (dun.bosses || 0) + run.log.filter((l) => l.t === "win" && node(run, l.node).type === "boss").length;
+      dun.bestAct = Math.max(dun.bestAct || 0, run.phase === "won" ? 3 : run.act);
+      dun.deaths = dun.deaths || { 1: 0, 2: 0, 3: 0 };
+      if (run.phase === "over") dun.deaths[run.act]++;
+      if (run.phase === "won") dun.wins = (dun.wins || 0) + 1;
+      return true;
+    }
+
     // ───────────── Sauvegarde ─────────────
     const serialize = (run) => JSON.stringify(run);
     function load(str) {
@@ -1313,7 +1377,7 @@
       }
     }
 
-    return { eventChoose, eventPick, puzzleBegin, puzzleResult, addBlessing, hasCurse, dropCurse, lootPick, lootSkip, chestOpen, shopBuy, shopReroll, shopService, shopStock, rerollPrice, spendConsumable, setStandard, loadout, markApply, markEligible, grantRelic, relicTakable, drawRelics, addCurse, hasRelic, fxSum, fxAny, choiceCount, gain, data, newRun, draftPick, selectable, enterNode, fightSetup, fightResult, rewardPick, rewardSkip, swap, toBench, toTeam, dismiss, barracksRecruit, campAction, leaveRoom, serialize, load, genAct, validateRows, node, rarityOf, makeRng, hash, VERSION };
+    return { journal, recordRun, eventChoose, eventPick, puzzleBegin, puzzleResult, addBlessing, hasCurse, dropCurse, lootPick, lootSkip, chestOpen, shopBuy, shopReroll, shopService, shopStock, rerollPrice, spendConsumable, setStandard, loadout, markApply, markEligible, grantRelic, relicTakable, drawRelics, addCurse, hasRelic, fxSum, fxAny, choiceCount, gain, data, newRun, draftPick, selectable, enterNode, fightSetup, fightResult, rewardPick, rewardSkip, swap, toBench, toTeam, dismiss, barracksRecruit, campAction, leaveRoom, serialize, load, genAct, validateRows, node, rarityOf, makeRng, hash, VERSION };
   }
 
   return { create, makeRng, hash, VERSION };
