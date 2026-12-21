@@ -4718,3 +4718,61 @@ button.dchip.sel {
 
 .djournal summary { cursor: pointer; font-weight: 600; }
 .djournal pre { white-space: pre-wrap; word-break: break-word; font-size: 12px; line-height: 1.45; margin: 8px 0 0; max-height: 50vh; overflow: auto; color: #cbd5e1; }
+
+.dtip {
+  border-left: 3px solid #f59e0b;
+  background: rgba(245, 158, 11, 0.08);
+}
+.dtip p, .dtip ul {
+  margin: 6px 0 10px;
+}
+.dtip ul {
+  padding-left: 18px;
+}
+.dguidebtn {
+  background: none;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: inherit;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.8rem;
+  margin: 2px 0 8px;
+  opacity: 0.85;
+}
+.dguide h2 {
+  margin: 2px 0 10px;
+}
+.dguide p {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.dguide ul {
+  padding-left: 18px;
+  margin: 6px 0 12px;
+}
+.dguide li {
+  margin: 6px 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+.dguidenav {
+  position: sticky;
+  bottom: 0;
+  padding: 10px 0 12px;
+  background: linear-gradient(to top, var(--bg2, #0b1220) 70%, transparent);
+}
+.dtip .btn {
+  padding: 8px 12px;
+  font-size: 0.82rem;
+  min-height: 0;
+}
+.dguidenav {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.dguidenav .btn {
+  padding: 10px 12px;
+  font-size: 0.88rem;
+  white-space: nowrap;
+}

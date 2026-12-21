@@ -64139,6 +64139,69 @@ function dunTags(mods, affixes, boss) {
   return h ? `<div class="dtags">${h}</div>` : "";
 }
 var dunNm = (u) => Ne(zn(u).replace(/^Le Roi /, ""));
+
+// ───────────── Donjon : guide et conseils ─────────────
+var DUN_TIPS = {
+  draft: ["Votre équipe de départ", "Vous commencez avec le Roi et deux unités seulement. Vous en recruterez d'autres dès les premiers combats, jusqu'à quatre : choisissez deux unités qui se complètent."],
+  map: ["Choisir sa route", "Touchez une salle qui brille, lisez sa fiche, puis « Entrer ». Chaque salle ouvre les suivantes : votre route décide des combats, marchands et camps que vous croiserez. Le boss de l'acte vous attend au bout."],
+  prefight: ["Avant le combat", "Voici l'adversaire : niveau d'IA, bonus, qui joue en premier. Vous placez ensuite vos unités. Seul votre Roi peut mourir : s'il tombe, le combat est perdu. Les unités, elles, ne meurent jamais."],
+  elite: ["Un élite", "Plus dur qu'un combat normal : une unité de plus, un modificateur de salle et deux affixes (règles spéciales listées sur la fiche). Le vaincre rapporte des reliques à choisir."],
+  boss: ["Un boss", "Chaque boss a une règle de terrain et une phase 2 qui se déclenche quand son Roi perd son premier PV. La règle est rappelée dans le menu du combat. Le vaincre rapporte des reliques puissantes."],
+  reward: ["Recruter", "Après un combat, choisissez une recrue parmi trois, ou passez contre de l'or. Il faut vite arriver à quatre unités. Le banc garde deux unités de rechange."],
+  loot: ["Les reliques", "Une relique est gardée jusqu'à la fin de la run et s'ajoute aux précédentes. Lisez-les bien : certaines changent votre façon de jouer. Passer donne de l'or."],
+  chest: ["Un coffre", "Une relique, mais le coffre est parfois piégé : il vous met alors sous la malédiction Chaînes pour 2 combats. Vous pouvez aussi partir sans l'ouvrir."],
+  shop: ["Le marchand", "L'or ne sert que pendant la run. Unités, reliques, objets et Sursis : sans Sursis, une défaite met fin à la run. Vous pouvez aussi relancer le stock, vendre une unité ou racheter une malédiction."],
+  camp: ["Le camp", "Remaniez d'abord votre équipe, puis choisissez une seule action : Provisions (de l'or), Méditer (une marque pour une unité) ou, au camp du Veilleur avant un boss, la Prière qui donne un Rejeu."],
+  barracks: ["La caserne", "Recrutez une unité, remaniez votre équipe et votre banc, ou congédiez une unité contre un peu d'or."],
+  event: ["Un événement", "Une scène avec plusieurs choix, un seul possible. Les gains cachent souvent un risque. Les malédictions s'effacent après quelques combats ou se rachètent chez le marchand."],
+  puzzle: ["Une énigme", "Une position du jeu à résoudre, une seule tentative, sans indice. Réussie : de l'or et une relique. Échouée ou abandonnée : vous ne perdez rien."],
+};
+function dunGuideState() {
+  let d = Ze().dun;
+  d.guide ??= { seen: false, tips: {}, off: false };
+  d.guide.tips ??= {};
+  return d.guide;
+}
+function dunTip(key) {
+  let g = dunGuideState(),
+    t = DUN_TIPS[key];
+  if (!t || g.off || g.tips[key]) return "";
+  return `<div class="card dtip"><b>💡 ${Ne(t[0])}</b><p class="small">${Ne(t[1])}</p><div class="row wrap"><button class="btn" data-a="duntipok" data-v="${key}">Compris</button><button class="btn ghost" data-a="dunguide">Guide complet</button><button class="btn ghost" data-a="duntipsoff">Masquer les conseils</button></div></div>`;
+}
+var dunGlossary = (obj) => Object.values(obj).map((x) => `<li><b>${Ne(x.name)}</b> : ${Ne(x.text)}</li>`).join("");
+function dunGuidePages() {
+  let d = DunE.data,
+    rooms = Object.keys(d.rooms),
+    roomTxt = {
+      combat: "Un duel normal contre l'ordinateur. Rapporte de l'or et une recrue.",
+      elite: "Un adversaire plus fort, avec une unité de plus et des règles spéciales. Rapporte de l'or et des reliques.",
+      event: "Une scène avec des choix : gains, risques, bénédictions ou malédictions.",
+      camp: "Remaniez l'équipe, puis une action : Provisions, Méditer (une marque) ou, avant un boss, la Prière (un Rejeu).",
+      shop: "Achetez unités, reliques, objets et Sursis avec l'or de la run.",
+      barracks: "Recrutez, remaniez l'équipe, congédiez.",
+      chest: "Une relique, parfois piégée.",
+      puzzle: "Une énigme du jeu : or et relique si vous la réussissez.",
+      boss: "Le seigneur de l'acte. Règle de terrain, phase 2, reliques puissantes si vous le vainquez.",
+    };
+  return [
+    ["Le but", `<p>Traversez <b>La Fosse</b> : trois actes, une quinzaine de combats, un boss au bout de chaque acte. Chaque combat est un duel normal sur le plateau : abattre le Roi adverse avant qu'il n'abatte le vôtre.</p><p>Ici, <b>seul le Roi peut mourir</b>. Vos unités ne meurent pas : elles vous suivent d'un combat à l'autre.</p><p>Le donjon est fait pour être presque impossible. On y revient souvent, avec une autre équipe et d'autres choix de route.</p>`],
+    ["Défaite et Sursis", `<p>Une défaite met fin à la run, <b>sauf si vous portez un Sursis</b>. Vous n'en avez aucun au départ, et pouvez en porter 2 au maximum.</p><ul><li><b>Rejeu</b> : le combat perdu est rejoué à l'identique. Vous gardez votre équipe et pouvez changer votre placement.</li><li><b>Phylactère</b> : quand votre Roi perd son dernier PV, il revient avec 1 PV et le combat continue.</li><li><b>Grand Phylactère</b> : pareil, avec 2 PV.</li></ul><p>On les trouve chez le marchand, à la Prière du camp du Veilleur (avant chaque boss), et parfois dans les coffres, élites et boss. Leur nombre est affiché en haut de l'écran.</p>`],
+    ["La carte et les salles", `<p>Touchez une salle qui brille pour voir sa fiche, puis entrez. Les salles lointaines restent cachées : vous choisissez votre route sans tout voir.</p><ul>${rooms.map((k) => `<li><b>${d.rooms[k].icon} ${DUN_RW[k]}</b> : ${Ne(roomTxt[k])}</li>`).join("")}</ul>`],
+    ["Votre équipe", `<p>Vous partez avec votre Roi et <b>deux unités</b>. L'équipe monte à <b>quatre unités</b> : recrutez après les combats, à la caserne ou chez le marchand. Le <b>banc</b> garde deux unités de rechange.</p><p>Vous remaniez équipe et banc au camp et à la caserne. Chaque unité peut porter 2 <b>marques</b> (bonus permanents) : elles sont perdues si l'unité est vendue ou congédiée.</p>`],
+    ["Le combat", `<p>Avant chaque combat, vous voyez l'adversaire : son niveau d'IA, son bonus de mana, les PV de son Roi, et qui joue en premier. Vous placez ensuite vos unités.</p><p>Les <b>modificateurs de salle</b> changent le terrain, les <b>affixes</b> donnent des règles spéciales à l'ennemi. Ils sont affichés sur la fiche de la salle et rappelés dans le menu du combat.</p><div class="small muted">Modificateurs</div><ul>${dunGlossary(d.modifiers)}</ul><div class="small muted">Affixes</div><ul>${dunGlossary(d.affixes)}</ul>`],
+    ["Or, reliques et objets", `<p><b>L'or</b> ne vaut que pendant la run : on repart de zéro à chaque nouvelle run.</p><p>Les <b>reliques</b> sont permanentes jusqu'à la fin de la run. Les <b>objets</b> (3 au maximum) s'utilisent pendant votre tour avec le bouton « Objets » du combat, puis disparaissent. Les <b>marques</b> renforcent une unité.</p><div class="small muted">Objets</div><ul>${dunGlossary(d.consumables.list)}</ul><div class="small muted">Marques</div><ul>${dunGlossary(d.marks.list)}</ul>`],
+    ["Bénédictions et malédictions", `<p>Les événements et les coffres piégés posent des effets qui durent un nombre de <b>combats gagnés</b> (affiché sur la bannière en haut). Une bénédiction à la fois ; les malédictions s'empilent. Certaines se rachètent chez le marchand.</p><div class="small muted">Bénédictions</div><ul>${dunGlossary(d.blessings)}</ul><div class="small muted">Malédictions</div><ul>${dunGlossary(d.curses)}</ul>`],
+    ["Les boss", `<p>Chaque acte se termine par un boss. Sa règle de terrain s'applique dès le début, et sa phase 2 se déclenche quand son Roi perd son premier PV.</p><ul>${Object.values(d.bosses).map((b) => `<li><b>${Ne(b.name)}</b> : ${Ne(b.rule)}</li>`).join("")}</ul><p class="small muted">Les conseils s'affichent une fois par type de salle. Vous pouvez rouvrir ce guide à tout moment avec « ? Guide ».</p><button class="btn ghost" data-a="duntipson">Réafficher tous les conseils</button>`],
+  ];
+}
+function dunGuideView() {
+  let pages = dunGuidePages(),
+    i = Math.max(0, Math.min(p.dunGuide, pages.length - 1)),
+    pg = pages[i];
+  return `<div class="row between"><h2>Guide du donjon</h2>${Ki()}</div>
+  <div class="card dguide"><div class="small muted">${i + 1} / ${pages.length}</div><h2>${Ne(pg[0])}</h2>${pg[1]}</div>
+  <div class="row wrap dguidenav"><button class="btn ghost ${i ? "" : "off"}" data-a="dunguidepage" data-v="${i - 1}">← Précédent</button>${i < pages.length - 1 ? `<button class="btn" data-a="dunguidepage" data-v="${i + 1}">Suivant →</button>` : ""}<button class="btn ${i < pages.length - 1 ? "ghost" : ""}" data-a="dunguideclose">${i < pages.length - 1 ? "Passer" : "J'ai compris"}</button></div>`;
+}
 function dunBar(run) {
   let sc = DunE.data.scenarios[run.scenario],
     act = sc.acts[run.act - 1],
@@ -64147,7 +64210,7 @@ function dunBar(run) {
   for (let i = 0; i < max; i++)
     chips.push(run.reprieves[i] ? `<i class="dsur on" title="Sursis">${{ rejeu: "⟳ Rejeu", phylactere: "✦ Phylactère", grand: "✦ Grand Phylactère" }[run.reprieves[i].type] ?? "Sursis"}</i>` : '<i class="dsur" title="Emplacement de Sursis libre">—</i>');
   return `<div class="row between"><h2>${Ne(sc.name)}</h2>${Ki()}</div>
-  <div class="dbar"><span>Acte ${run.act} · <b>${Ne(act.name)}</b></span><span class="dgold">◆ ${run.gold} or</span><span class="dsurs">Sursis ${chips.join("")}</span></div>${dunBuffs(run)}`;
+  <div class="dbar"><span>Acte ${run.act} · <b>${Ne(act.name)}</b></span><span class="dgold">◆ ${run.gold} or</span><span class="dsurs">Sursis ${chips.join("")}</span></div><button class="dguidebtn" data-a="dunguide">? Guide du donjon</button>${dunBuffs(run)}`;
 }
 // bénédiction et malédictions en cours, avec leur compteur de combats
 function dunBuffs(run) {
@@ -64285,12 +64348,18 @@ function BC() {
     St.innerHTML = `<div class="row between"><h2>Donjon</h2>${Ki()}</div><p class="muted">Le donjon n'est pas disponible dans cette version.</p>`;
     return;
   }
+  if (!run && !dunGuideState().seen && p.dunGuide == null) p.dunGuide = 0;
+  if (p.dunGuide != null) {
+    St.innerHTML = dunGuideView();
+    return;
+  }
   if (!run) {
     St.innerHTML = `<div class="row between"><h2>Donjon</h2>${Ki()}</div>
     <div class="card"><b>La Fosse</b><p class="small muted">${Ne(DunE.data.scenarios.fosse.tagline)}</p>
     <p class="small muted">Trois actes, une quinzaine de combats, une carte à choisir salle après salle. Vous partez avec votre Roi et deux unités, 40 or et aucun Sursis. Seul le Roi peut mourir : une défaite met fin à la run, sauf si vous portez un Sursis (Rejeu). Les adversaires jouent du niveau Émeraude à Challenger, avec de l'avance. Presque personne n'arrive au bout.</p>
     <p class="small muted">Meilleure run : ${save.dun.best} salle${save.dun.best > 1 ? "s" : ""} · Victoires : ${save.dun.wins}</p>
     ${save.dun.runs ? `<p class="small muted">Runs : ${save.dun.runs} · Combats : ${save.dun.fights} · Boss vaincus : ${save.dun.bosses} · Acte le plus loin : ${save.dun.bestAct} · Défaites par acte : ${save.dun.deaths[1]} / ${save.dun.deaths[2]} / ${save.dun.deaths[3]}</p>` : ""}</div>
+    <button class="btn ghost" data-a="dunguide">? Comment jouer : le guide du donjon</button>
     <h2>Choisissez votre Roi</h2>
     <div class="grid">${Nt.map((i) => `<button class="ucard" data-a="dunstart" data-v="${i}">${nn(i, "own")}<span class="nm">${dunNm(i)}</span></button>`).join("")}</div>`;
     return;
@@ -64303,19 +64372,19 @@ function BC() {
   }
   if (ph === "draft") {
     let sel = p.dunDraft ?? [];
-    body = `<h2>Votre équipe de départ</h2><p class="muted small">Choisissez ${DunE.data.economy.startUnits} unités parmi ${run.draft.offers.length}. Vous en recruterez d'autres en route : il faut vite arriver à quatre.</p>
+    body = `${dunTip("draft")}<h2>Votre équipe de départ</h2><p class="muted small">Choisissez ${DunE.data.economy.startUnits} unités parmi ${run.draft.offers.length}. Vous en recruterez d'autres en route : il faut vite arriver à quatre.</p>
     <div class="seg">${run.draft.offers.map((u) => `<button class="opt ${sel.includes(u) ? "on" : ""}" data-a="dundrafttoggle" data-v="${u}"><div class="row">${nn(u, "own")}<div><b>${Ne(zn(u))} <em class="rar ${DunE.rarityOf[u]}">${{ common: "commun", uncommon: "peu commun" }[DunE.rarityOf[u]] ?? ""}</em></b><span>${Ne(xt[u].effet)}</span></div></div></button>`).join("")}</div>
     <button class="btn ${sel.length === DunE.data.economy.startUnits ? "" : "off"}" data-a="dundraft">Valider l'équipe</button>`;
   } else if (ph === "map") {
     let pn2 = p.dunNode && DunE.selectable(run).includes(p.dunNode) ? p.dunNode : null;
-    body = `${pn2 ? "" : '<p class="muted small">Touchez une salle qui brille pour voir ce qui vous y attend, puis entrez. Les salles lointaines restent cachées.</p>'}
+    body = `${dunTip("map")}${pn2 ? "" : '<p class="muted small">Touchez une salle qui brille pour voir ce qui vous y attend, puis entrez. Les salles lointaines restent cachées.</p>'}
     ${dunMap(run)}
     ${pn2 ? `<div class="card dinfo stick">${dunNodeInfo(run, pn2)}<button class="btn" data-a="dunenter">Entrer</button></div>` : ""}
     <div class="dlegend small muted">${["combat", "elite", "event", "camp", "shop", "barracks", "chest", "puzzle", "boss"].map((k) => `<span><i class="dn mini ${k}">${DunE.data.rooms[k].icon}</i>${DUN_RW[k]}</span>`).join("")}</div>
     ${dunTeam(run, false)}${dunInv(run)}`;
   } else if (ph === "prefight") {
     let f = DunE.fightSetup(run);
-    body = `<div class="card"><div class="row between"><b>${f.foe.boss ? "BOSS · " : f.kind === "elite" ? "ÉLITE · " : ""}${Ne(f.foe.name)}</b></div>
+ body = `${dunTip(f.foe.boss ? "boss" : f.kind === "elite" ? "elite" : "prefight")}${f.foe.boss || f.kind === "elite" ? dunTip("prefight") : ""}<div class="card"><div class="row between"><b>${f.foe.boss ? "BOSS · " : f.kind === "elite" ? "ÉLITE · " : ""}${Ne(f.foe.name)}</b></div>
     <p class="small muted">IA ${To(f.foe.bot)}${f.foe.mana ? ` · +${f.foe.mana} mana` : ""} · Roi ${f.foe.pv} PV · ${f.me === 0 ? "vous jouez en premier" : "l'adversaire joue en premier"}</p>
     <div class="team">${[f.foe.king, ...f.foe.units].map((u) => nn(u, "foe")).join("")}</div>${f.reflet ? `<div class="dtags"><div class="dtag boss"><b>${Ne(DunE.data.reflet.name)}</b><span>${Ne(DunE.data.reflet.text)}${f.reflet.epic ? " Victoire : une relique Épique." : ""}</span></div></div>` : ""}${dunTags(f.mods, f.affixes, f.foe.boss ? f.foe : null)}</div>
     <div class="card"><div class="small muted">Votre équipe</div><div class="team">${[run.king, ...f.own].map((u) => nn(u, "own")).join("")}</div></div>
@@ -64325,18 +64394,18 @@ function BC() {
     <button class="btn" data-a="dunfight">${run.retry ? "Rejouer le combat" : "Combattre"}</button>`;
   } else if (ph === "reward") {
     let last = run.log.filter((l) => l.t === "win").pop();
-    body = `<div class="hero"><h1>Victoire !</h1><p class="muted">${last ? `+${last.gold} or. ` : ""}Recrutez : il vous faut ${DunE.data.economy.teamMax} unités (${run.team.length}/${DunE.data.economy.teamMax}).</p></div>
+    body = `${dunTip("reward")}<div class="hero"><h1>Victoire !</h1><p class="muted">${last ? `+${last.gold} or. ` : ""}Recrutez : il vous faut ${DunE.data.economy.teamMax} unités (${run.team.length}/${DunE.data.economy.teamMax}).</p></div>
     ${dunOffers(run, run.room.offers, "Recruter")}
     <button class="btn ghost" data-a="dunskip">Passer (+${DunE.data.economy.skipRecruitGold} or)</button>${dunTeam(run, false)}`;
   } else if (ph === "loot") {
     let gold = DunE.data.loot.relicSkipGold;
-    body = `<div class="hero"><h1>${run.room.source === "boss" ? "Boss vaincu !" : "Élite vaincu !"}</h1><p class="muted">Choisissez une relique : elle vous suit jusqu'à la fin de la run.</p></div>
+ body = `${dunTip("loot")}<div class="hero"><h1>${run.room.source === "boss" ? "Boss vaincu !" : "Élite vaincu !"}</h1><p class="muted">Choisissez une relique : elle vous suit jusqu'à la fin de la run.</p></div>
     <div class="seg">${run.room.offers.map((id) => dunRelicOpt(id, "off", p.pick === id)).join("")}</div>
     ${p.pick ? '<button class="btn" data-a="dunloot">Prendre cette relique</button>' : ""}
     <button class="btn ghost" data-a="dunlootskip">Passer (+${Math.round(gold * (1 + DunE.fxSum(run, "goldPct") / 100))} or)</button>${dunInv(run)}`;
   } else if (ph === "chest") {
     let r = run.room.result;
-    body = `<div class="card"><b>${DunE.data.rooms.chest.icon} Coffre</b><p class="small muted">${r ? "" : "Une relique repose ici. Parfois, le coffre est piégé."}</p></div>`;
+    body = `${dunTip("chest")}<div class="card"><b>${DunE.data.rooms.chest.icon} Coffre</b><p class="small muted">${r ? "" : "Une relique repose ici. Parfois, le coffre est piégé."}</p></div>`;
     if (!run.room.opened) body += `<button class="btn" data-a="dunchest">Ouvrir le coffre</button><button class="btn ghost" data-a="dunleave">Partir sans l'ouvrir</button>`;
     else
       body += `<div class="seg">${r.relic ? dunRelicOpt(r.relic, "noop", !0) : `<p class="muted">Le coffre est vide : +${r.gold} or.</p>`}</div>
@@ -64359,7 +64428,7 @@ function BC() {
       rr = DunE.rerollPrice(run.room),
       slot = run.reprieves.length < run.reprieveMax,
       svc = (what, label, price, ok) => `<button class="opt ${ok && run.gold >= price ? "" : "off"}" data-a="dunservice" data-v="${what}" ${ok && run.gold >= price ? "" : "disabled"}><b>${label}</b><span class="price">◆ ${price}</span></button>`;
-    body = `<div class="card"><b>${d.rooms.shop.icon} Marchand</b><p class="small muted">Vous avez ${run.gold} or. Objets : ${run.consumables.length}/${d.consumables.max}.</p></div>
+    body = `${dunTip("shop")}<div class="card"><b>${d.rooms.shop.icon} Marchand</b><p class="small muted">Vous avez ${run.gold} or. Objets : ${run.consumables.length}/${d.consumables.max}.</p></div>
     <div class="seg">${stockH}</div>
     ${p.dunBuyRep !== null && p.dunBuyRep !== undefined ? `<div class="card"><div class="small muted">Plus de place : choisissez l'unité remplacée.</div><div class="team">${owned2(run).map((u) => `<button class="dchip" data-a="dunbuyrep" data-v="${u}">${nn(u, "own")}</button>`).join("")}</div><button class="btn ghost" data-a="dunbuyno">Annuler</button></div>` : ""}
     <h2 class="sec">Services</h2><div class="seg">
@@ -64375,14 +64444,14 @@ function BC() {
       E = DunE.data.economy,
       done = run.room.used,
       pray = n.veilleur && !run.prayed[run.act] && run.reprieves.length < run.reprieveMax;
-    body = `<div class="card"><b>♨ ${n.veilleur ? "Camp du Veilleur" : "Camp"}</b><p class="small muted">${n.veilleur ? "Le dernier feu avant le boss de l'acte. " : ""}Remaniez votre équipe, puis choisissez une action.</p></div>
+    body = `${dunTip("camp")}<div class="card"><b>♨ ${n.veilleur ? "Camp du Veilleur" : "Camp"}</b><p class="small muted">${n.veilleur ? "Le dernier feu avant le boss de l'acte. " : ""}Remaniez votre équipe, puis choisissez une action.</p></div>
     ${run.room.markOffers ? dunMeditation(run) : dunReshuffle(run, false)}
     <div class="seg"><button class="opt ${done || run.room.markOffers ? "off" : ""}" data-a="duncamp" data-v="provisions" ${done || run.room.markOffers ? "disabled" : ""}><b>Provisions</b><span>+${E.provisionsGold} or et un objet tiré au hasard${run.consumables.length >= DunE.data.economy.consumableMax ? " (vos emplacements d'objets sont pleins : pas d'objet)" : ""}.</span></button>
     ${n.veilleur ? `<button class="opt ${done || !pray ? "off" : ""}" data-a="duncamp" data-v="pray" ${done || !pray ? "disabled" : ""}><b>Prière</b><span>${run.prayed[run.act] ? "Déjà faite dans cet acte." : run.reprieves.length >= run.reprieveMax ? "Vos deux emplacements de Sursis sont pleins." : "Obtenez un Rejeu : rejouez un combat perdu."}</span></button>` : ""}
     <button class="opt ${done || run.room.markOffers || !owned2(run).some((u) => Object.keys(DunE.data.marks.list).some((k) => DunE.markEligible(run, k, u))) ? "off" : ""}" data-a="duncamp" data-v="meditate" ${done || run.room.markOffers ? "disabled" : ""}><b>Méditer</b><span>Choisissez une marque parmi 2 et donnez-la à une unité (2 marques au plus par unité).</span></button></div>
     <button class="btn" data-a="dunleave" ${run.room.markOffers ? "disabled" : ""}>Quitter le camp</button>${dunInv(run)}`;
   } else if (ph === "barracks") {
-    body = `<div class="card"><b>⚑ Caserne</b><p class="small muted">Recrutez une unité, remaniez votre équipe ou congédiez-en une.</p></div>
+    body = `${dunTip("barracks")}<div class="card"><b>⚑ Caserne</b><p class="small muted">Recrutez une unité, remaniez votre équipe ou congédiez-en une.</p></div>
     ${run.room.recruited ? '<p class="muted small">Recrutement fait pour cette caserne.</p>' : dunOffers(run, run.room.offers, "Recruter")}
     ${dunReshuffle(run, true)}
     <button class="btn" data-a="dunleave">Quitter la caserne</button>`;
@@ -64400,11 +64469,11 @@ function BC() {
     } else if (rm.puzzle) ctl = `<div class="seg"><button class="opt" data-a="dunpz"><b>${rm.puzzle.started ? "Reprendre l'énigme" : "Lancer l'énigme"}</b><span>Mat en 1 ou 2 coups. Un seul essai : échouer ou abandonner a un prix.</span></button></div>`;
     else if (!rm.done) ctl = `<div class="seg">${ev.choices.map((c) => `<button class="opt ${c.req && run.gold < c.req ? "off" : ""}" data-a="dunev" data-v="${c.id}" ${c.req && run.gold < c.req ? "disabled" : ""}><b>${Ne(c.label)}</b><span>${Ne(c.hint)}${c.req && run.gold < c.req ? " (or insuffisant)" : ""}</span></button>`).join("")}</div>`;
     else ctl = '<button class="btn" data-a="dunleave">Continuer</button>';
-    body = `<div class="card dev"><b>? ${Ne(ev.name)}</b><p class="muted">${Ne(ev.text)}</p></div>${lines ? `<div class="card devres">${lines}</div>` : ""}${ctl}${dunInv(run)}`;
+    body = `${dunTip("event")}<div class="card dev"><b>? ${Ne(ev.name)}</b><p class="muted">${Ne(ev.text)}</p></div>${lines ? `<div class="card devres">${lines}</div>` : ""}${ctl}${dunInv(run)}`;
   } else if (ph === "puzzle") {
     let rm = run.room,
       lines = rm.lines.map((l) => `<div class="evl ${l.k}">${Ne(l.text)}</div>`).join("");
-    body = `<div class="card dev"><b>♞ Énigme</b><p class="muted">Un plateau figé, un Roi adverse à renverser : mat en 1 ou 2 coups, à la difficulté de l'acte ${run.act}. Pas d'indice, pas de solution. Réussie : ${DunE.data.economy.puzzleGold} or et une relique. Échouée ou abandonnée : rien n'est perdu.</p></div>
+    body = `${dunTip("puzzle")}<div class="card dev"><b>♞ Énigme</b><p class="muted">Un plateau figé, un Roi adverse à renverser : mat en 1 ou 2 coups, à la difficulté de l'acte ${run.act}. Pas d'indice, pas de solution. Réussie : ${DunE.data.economy.puzzleGold} or et une relique. Échouée ou abandonnée : rien n'est perdu.</p></div>
     ${lines ? `<div class="card devres">${lines}</div>` : ""}
     ${rm.done ? '<button class="btn" data-a="dunleave">Continuer</button>' : `<button class="btn" data-a="dunpz">${rm.puzzle.started ? "Reprendre l'énigme" : "Lancer l'énigme"}</button>${rm.puzzle.started ? "" : '<button class="btn ghost" data-a="dunleave">Passer son chemin</button>'}`}${dunInv(run)}`;
   } else if (ph === "placeholder") {
@@ -64415,6 +64484,7 @@ function BC() {
       s = run.stats;
     body = `<div class="hero"><h1>${won ? "La Fosse est vaincue" : "La run s'arrête ici"}</h1><p class="muted">${won ? "Le Seigneur du Donjon est tombé." : `${Ne(run.result.by)} vous a vaincu à l'acte ${run.result.act}, salle ${run.result.row}.`}</p></div>
     <div class="card"><div class="small muted">Bilan</div><p>${run.visited.length} salles franchies · ${s.wins} combat${s.wins > 1 ? "s" : ""} gagné${s.wins > 1 ? "s" : ""} · ${s.gold} or ramassé</p><div class="team">${[run.king, ...run.team, ...run.bench].map((u) => nn(u, "own")).join("")}</div></div>${dunInv(run)}
+    ${won ? "" : `<div class="card dtip"><b>Pour la prochaine run</b><ul class="small"><li>${{ 1: "Dès l'acte 1, recrutez jusqu'à quatre unités : une équipe complète tient bien mieux le choc.", 2: "À l'acte 2, les élites sont dures. Un Sursis pris au marchand ou à la Prière avant le boss peut sauver la run.", 3: "Vous étiez au dernier acte : gardez un Sursis pour le Trône, et choisissez des reliques qui protègent le Roi." }[run.result.act] ?? "Relisez votre route dans le journal ci-dessous."}</li><li>Le journal montre votre route : cherchez le combat où tout a basculé.</li><li>Chaque run a une nouvelle carte : essayez un autre Roi ou d'autres unités.</li></ul><button class="btn ghost" data-a="dunguide">Relire le guide</button></div>`}
     <details class="card djournal"><summary>Journal de run</summary><pre>${Ne(DunE.journal(run, zn))}</pre></details>
     <button class="btn ghost" data-a="dunjournal">Copier le journal</button>
     <button class="btn" data-a="dunquit">Nouvelle run</button>`;
@@ -66222,7 +66292,7 @@ St.addEventListener("click", (e) => {
       return ((p.sol = o), oe());
     }
     case "dun":
-      return ((p.screen = "dun"), (p.s = null), (p.ctx = null), (p.dunQuit = !1), oe());
+      return ((p.screen = "dun"), (p.s = null), (p.ctx = null), (p.dunQuit = !1), (p.dunGuide = null), oe());
     case "dunstart": {
       if (!DunE) return;
       let a = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -66327,6 +66397,18 @@ St.addEventListener("click", (e) => {
       return p.dunMark ? dunDo((a) => DunE.markApply(a, p.dunMark, i)) : (Ao("Choisissez d'abord une marque."), void 0);
     case "dunstandard":
       return dunDo((a) => DunE.setStandard(a, i));
+    case "dunguide":
+      return ((p.dunGuide = 0), oe());
+    case "dunguidepage":
+      return ((p.dunGuide = Math.max(0, Number(i))), oe());
+    case "dunguideclose":
+      return ((p.dunGuide = null), (dunGuideState().seen = !0), wn(), oe());
+    case "duntipok":
+      return ((dunGuideState().tips[i] = 1), wn(), oe());
+    case "duntipsoff":
+      return ((dunGuideState().off = !0), wn(), oe());
+    case "duntipson":
+      return ((dunGuideState().off = !1), (dunGuideState().tips = {}), wn(), Ao("Les conseils s'afficheront de nouveau."), oe());
     case "dunabandon":
       return ((p.dunQuit = !0), oe());
     case "dunquitno":
