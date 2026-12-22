@@ -38962,7 +38962,7 @@ function SE(e, t, n, i = () => {}) {
         r.add(this.pick),
         E.king)
       )
-        for (let X = 0; X < 2; X++) {
+        for (let X = 0; X < 6; X++) {
           let P = new An(
             new vn({
               map: dt(),
@@ -39173,10 +39173,12 @@ function SE(e, t, n, i = () => {}) {
           }));
       this.pips.forEach((Oe, Xe) => {
         let ct = Xe < this.p.hp && this.p.idx >= 0,
-          at = k(Oe.scale.x / 0.42, ct ? 1 : 0.001, Math.min(1, A * 8));
-        (Oe.scale.set(0.42 * at, 0.42 * at, 1),
+          at = k(Oe.scale.x / 0.42, ct ? 1 : 0.001, Math.min(1, A * 8)),
+          sp = this.p.hp > 2 ? 0.3 : 0.4;
+        ((Oe.visible = this.rig.root.visible),
+          Oe.scale.set(0.42 * at, 0.42 * at, 1),
           Oe.position.set(
-            this.pos.x + (Xe - 0.5) * 0.4,
+            this.pos.x + (Xe - (Math.max(2, this.p.hp) - 1) / 2) * sp,
             this.fit.cy * 2 + 0.7 + Math.sin(E * 2.4 + Xe * 1.7) * 0.03,
             this.pos.z,
           ));
@@ -39362,7 +39364,9 @@ function SE(e, t, n, i = () => {}) {
     },
     le = new Map(),
     ue = new Map(),
-    mcm = new Map();
+    mcm = new Map(),
+    fgm = new Map(),
+    fgt = [0, 1, 2].map((v) => dunFogTex(v));
   function se(E) {
     let A = new Jt(),
       F = new Pt({
@@ -39471,6 +39475,25 @@ function SE(e, t, n, i = () => {}) {
         W.rotation.x = -Math.PI / 2;
         let [Te, Oe] = pi(Ae(P));
         (W.position.set(Te, 0.017, Oe), r.add(W), mcm.set(Ae(P), W));
+      }
+    let fgs = new Set();
+    if (be.fog && !be.place) {
+      let mine = E.pieces.filter((P) => P.owner === be.me && P.idx >= 0);
+      for (let c = 0; c < 48; c++) if (!mine.some((P) => Sn(P.idx, c) <= 3)) fgs.add(Ae(c));
+    }
+    for (let [P, W] of fgm) if (!fgs.has(P)) (fgm.delete(P), r.remove(W));
+    for (let P of fgs)
+      if (!fgm.has(P)) {
+        let G = new Jt(),
+          [Te, Oe] = pi(P);
+        for (let j = 0; j < 2; j++) {
+          let W = new Ve(
+            new di((j ? 1.5 : 1.9) * It, (j ? 1.5 : 1.9) * It),
+            new Mt({ map: fgt[(P + j) % 3], transparent: !0, opacity: j ? 0.8 : 0.92, depthWrite: !1, toneMapped: !1 }),
+          );
+          ((W.rotation.x = -Math.PI / 2), (W.position.y = j ? 0.62 : 0.4), (W.renderOrder = 6 + j), G.add(W));
+        }
+        (G.position.set(Te, 0, Oe), (G.userData.k = P), r.add(G), fgm.set(P, G));
       }
     for (let P of E.traps)
       if (!ue.has(Ae(P.idx)) && !(be.hideTraps && P.by < 0)) {
@@ -39954,7 +39977,17 @@ function SE(e, t, n, i = () => {}) {
     if (et) {
       h.update(m, A);
       for (let V of Y.values()) V.update(m, A);
-      (le.forEach((V, X) => {
+      (fgm.forEach((G, X) => {
+        let a = G.children[0],
+          b = G.children[1];
+        (a.position.x = Math.sin(m * 0.35 + X) * 0.14);
+        (a.position.z = Math.cos(m * 0.27 + X * 1.3) * 0.1);
+        (a.rotation.z = m * 0.04 + X);
+        (b.position.x = Math.cos(m * 0.31 + X * 2.1) * 0.12);
+        (b.position.z = Math.sin(m * 0.23 + X) * 0.14);
+        (b.rotation.z = -m * 0.05 - X);
+      }),
+      le.forEach((V, X) => {
         V.rotation.y = Math.sin(m * 0.8 + X) * 0.05;
       }),
         R.forEach((V, X) => {
@@ -63478,6 +63511,24 @@ function Zb(e, t, n) {
 }
 // ───────────── Donjon : modificateurs de salle et affixes ─────────────
 var _dmm = null;
+// brouillard : un banc de nuages (texture générée, trois variantes)
+function dunFogTex(v) {
+  let c = document.createElement("canvas");
+  c.width = c.height = 256;
+  let x = c.getContext("2d"),
+    s = 9301 + v * 4973,
+    r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 22; i++) {
+    let cx = 30 + r() * 196,
+      cy = 30 + r() * 196,
+      rad = 34 + r() * 52,
+      g = x.createRadialGradient(cx, cy, 0, cx, cy, rad);
+    (g.addColorStop(0, "rgba(205,214,230,0.5)"), g.addColorStop(0.55, "rgba(190,200,220,0.22)"), g.addColorStop(1, "rgba(190,200,220,0)"));
+    ((x.fillStyle = g), x.beginPath(), x.arc(cx, cy, rad, 0, 7), x.fill());
+  }
+  let t = new Vi(c);
+  return ((t.colorSpace = Mn), t);
+}
 function dunManaMat(q) {
   if (_dmm) return _dmm;
   let m = q(2282478).clone(),
