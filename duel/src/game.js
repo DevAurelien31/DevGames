@@ -63322,7 +63322,7 @@ function EC(e) {
       return '<div class="overlay"><div class="card"><h2>Essayez encore</h2><button class="btn" data-a="tutoretry">Recommencer la leçon</button></div></div>';
     return "";
   }
-  if (!e.over) return "";
+  if (!e.over || p.endWait) return "";
   let n = e.winner === p.me,
     i = e.winner === 2,
     s = p.hot
@@ -66292,6 +66292,7 @@ St.addEventListener("click", (e) => {
       return ((p.sol = o), oe());
     }
     case "dun":
+      if (p.s?.over && !p.done && p.ctx?.kind === "dungeon") ((p.endWait = !1), VlNow());
       return ((p.screen = "dun"), (p.s = null), (p.ctx = null), (p.dunQuit = !1), (p.dunGuide = null), oe());
     case "dunstart": {
       if (!DunE) return;
