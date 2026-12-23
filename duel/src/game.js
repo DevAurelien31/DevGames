@@ -39448,8 +39448,8 @@ function SE(e, t, n, i = () => {}) {
           ).then(() => r.remove(W)));
     for (let P of E.walls)
       if (!le.has(Ae(P.idx))) {
-        let wc = P.owner < 0 ? 9741240 : P.owner === be.me ? Gt[0] : Gt[1],
-          W = se(wc),
+        let wc = P.owner < 0 ? 5857387 : P.owner === be.me ? Gt[0] : Gt[1],
+          W = P.owner < 0 ? dunRock() : se(wc),
           [Te, Oe] = pi(Ae(P.idx));
         (W.position.set(Te, -0.5, Oe),
           r.add(W),
@@ -63510,6 +63510,20 @@ function Zb(e, t, n) {
     e.pieces[e.kingId[t]].hp += n.hp;
 }
 // ───────────── Donjon : modificateurs de salle et affixes ─────────────
+// rocher de terrain du donjon : pierre gris foncé, bien distincte des murs de glace du mage
+function dunRock() {
+  let A = new Jt(),
+    F = new Pt({ color: 5857387, roughness: 0.95, metalness: 0, flatShading: !0 });
+  for (let X = 0; X < 3; X++) {
+    let P = new Ve(new Bn(0.3), F),
+      W = X * 2.1 + 0.5;
+    (P.scale.set(1.2, 0.95 + 0.35 * (X % 2), 1.05),
+      P.position.set(Math.cos(W) * 0.2, 0.25 + 0.08 * (X % 2), Math.sin(W) * 0.2),
+      P.rotation.set(0.3 * X, W, 0.2 * X),
+      A.add(P));
+  }
+  return A;
+}
 var _dmm = null;
 // brouillard : un banc de nuages (texture générée, trois variantes)
 function dunFogTex(v) {
@@ -64198,7 +64212,7 @@ var DUN_TIPS = {
   prefight: ["Avant le combat", "Voici l'adversaire : niveau d'IA, bonus, qui joue en premier. Vous placez ensuite vos unités. Seul votre Roi peut mourir : s'il tombe, le combat est perdu. Les unités, elles, ne meurent jamais."],
   elite: ["Un élite", "Plus dur qu'un combat normal : une unité de plus, un modificateur de salle et deux affixes (règles spéciales listées sur la fiche). Le vaincre rapporte des reliques à choisir."],
   boss: ["Un boss", "Chaque boss a une règle de terrain et une phase 2 qui se déclenche quand son Roi perd son premier PV. La règle est rappelée dans le menu du combat. Le vaincre rapporte des reliques puissantes."],
-  reward: ["Recruter", "Après un combat, choisissez une recrue parmi trois, ou passez contre de l'or. Il faut vite arriver à quatre unités. Le banc garde deux unités de rechange."],
+  reward: ["Recruter", "Après un combat, choisissez une recrue parmi trois, ou passez contre de l'or : le prochain adversaire aura alors une unité de plus (4 au maximum). Il faut vite arriver à quatre unités. Le banc garde deux unités de rechange."],
   loot: ["Les reliques", "Une relique est gardée jusqu'à la fin de la run et s'ajoute aux précédentes. Lisez-les bien : certaines changent votre façon de jouer. Passer donne de l'or."],
   chest: ["Un coffre", "Une relique, mais le coffre est parfois piégé : il vous met alors sous la malédiction Chaînes pour 2 combats. Vous pouvez aussi partir sans l'ouvrir."],
   shop: ["Le marchand", "L'or ne sert que pendant la run. Unités, reliques, objets et Sursis : sans Sursis, une défaite met fin à la run. Vous pouvez aussi relancer le stock, vendre une unité ou racheter une malédiction."],
@@ -64436,7 +64450,7 @@ function BC() {
   } else if (ph === "prefight") {
     let f = DunE.fightSetup(run);
  body = `${dunTip(f.foe.boss ? "boss" : f.kind === "elite" ? "elite" : "prefight")}${f.foe.boss || f.kind === "elite" ? dunTip("prefight") : ""}<div class="card"><div class="row between"><b>${f.foe.boss ? "BOSS · " : f.kind === "elite" ? "ÉLITE · " : ""}${Ne(f.foe.name)}</b></div>
-    <p class="small muted">IA ${To(f.foe.bot)}${f.foe.mana ? ` · +${f.foe.mana} mana` : ""} · Roi ${f.foe.pv} PV · ${f.me === 0 ? "vous jouez en premier" : "l'adversaire joue en premier"}</p>
+    <p class="small muted">IA ${To(f.foe.bot)}${f.foe.mana ? ` · +${f.foe.mana} mana` : ""} · Roi ${f.foe.pv} PV · ${f.me === 0 ? "vous jouez en premier" : "l'adversaire joue en premier"}</p>${f.foe.skipBonus ? '<p class="small dwarnline">⚠ Renfort : une unité de plus, car vous avez renoncé à une recrue pour de l\'or.</p>' : ""}
     <div class="team">${[f.foe.king, ...f.foe.units].map((u) => nn(u, "foe")).join("")}</div>${f.reflet ? `<div class="dtags"><div class="dtag boss"><b>${Ne(DunE.data.reflet.name)}</b><span>${Ne(DunE.data.reflet.text)}${f.reflet.epic ? " Victoire : une relique Épique." : ""}</span></div></div>` : ""}${dunTags(f.mods, f.affixes, f.foe.boss ? f.foe : null)}</div>
     <div class="card"><div class="small muted">Votre équipe</div><div class="team">${[run.king, ...f.own].map((u) => nn(u, "own")).join("")}</div></div>
     ${DunE.hasRelic(run, "etendard") ? `<div class="card"><div class="small muted">Étendard : l'unité qui commence avec un bouclier</div><div class="team">${f.own.map((u) => `<button class="dchip ${(run.standard && f.own.includes(run.standard) ? run.standard : f.own[0]) === u ? "sel" : ""}" data-a="dunstandard" data-v="${u}">${nn(u, "own")}</button>`).join("")}</div></div>` : ""}
@@ -64447,7 +64461,7 @@ function BC() {
     let last = run.log.filter((l) => l.t === "win").pop();
     body = `${dunTip("reward")}<div class="hero"><h1>Victoire !</h1><p class="muted">${last ? `+${last.gold} or. ` : ""}Recrutez : il vous faut ${DunE.data.economy.teamMax} unités (${run.team.length}/${DunE.data.economy.teamMax}).</p></div>
     ${dunOffers(run, run.room.offers, "Recruter")}
-    <button class="btn ghost" data-a="dunskip">Passer (+${DunE.data.economy.skipRecruitGold} or)</button>${dunTeam(run, false)}`;
+    <button class="btn ghost" data-a="dunskip">Passer (+${DunE.data.economy.skipRecruitGold} or)</button><p class="small muted">Passer donne de l'or, mais le prochain adversaire aura une unité de plus (4 au maximum).</p>${dunTeam(run, false)}`;
   } else if (ph === "loot") {
     let gold = DunE.data.loot.relicSkipGold;
  body = `${dunTip("loot")}<div class="hero"><h1>${run.room.source === "boss" ? "Boss vaincu !" : "Élite vaincu !"}</h1><p class="muted">Choisissez une relique : elle vous suit jusqu'à la fin de la run.</p></div>

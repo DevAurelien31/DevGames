@@ -636,10 +636,16 @@
         const a = data.archetypes[enc.arch];
         let count = units + (n.type === "elite" ? 1 : 0);
         if (hasCurse(run, "foule")) count++;
+        let skipBonus = false;
+        if (run.skipPenalty && count < E.teamMax) {
+          count++;
+          skipBonus = true;
+        }
         count = Math.min(5, count);
-        foe = { name: a.name, king: a.king, units: a.units.slice(0, count), boss: false };
+        foe = { name: a.name, king: a.king, units: a.units.slice(0, count), boss: false, skipBonus };
         if (reflet) foe = { name: data.reflet.name, king: run.king, units: run.team.slice(), boss: false, reflet: true };
       }
+      run.skipPenalty = false;
       foe.bot = enc.ia;
       foe.mana = enc.mana;
       foe.pv = enc.pv;
@@ -796,6 +802,8 @@
     function rewardSkip(run) {
       if (run.phase !== "reward") return err("pas de récompense");
       const g = gain(run, E.skipRecruitGold);
+      // renoncer à une recrue pour de l'or : le prochain adversaire aura une unité de plus (4 au plus)
+      run.skipPenalty = true;
       log(run, { t: "skip", gold: g });
       return advance(run);
     }

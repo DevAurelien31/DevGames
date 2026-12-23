@@ -312,7 +312,7 @@
    },
    "mods": [],
    "affixes": [],
-   "rule": "Trois murs de glace permanents se dressent devant son Roi.",
+   "rule": "Trois rochers permanents se dressent devant son Roi.",
    "phase2": {
     "text": "La Fosse se referme : le pouvoir du Roi Liche est réinitialisé et il gagne 2 mana.",
     "effects": [

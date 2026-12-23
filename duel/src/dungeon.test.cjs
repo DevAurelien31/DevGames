@@ -546,4 +546,32 @@ console.log("OK lot 5 :", n, "vérifications au total");
     const t = D.journal(q, nm); ok(t.length > 100 && !/undefined|NaN|\[object/.test(t), "journal sain " + s);
   }
 }
+
+// ── renoncer à une recrue : le prochain adversaire a une unité de plus (4 au plus)
+{
+  const mkRun = (seed) => { const r = D.newRun(seed, "roi_stratege"); D.draftPick(r, r.draft.offers.slice(0, 2)); return r; };
+  const toReward = (r) => { const id = D.selectable(r).find((i) => D.node(r, i).type === "combat"); D.enterNode(r, id); D.fightSetup(r); D.fightResult(r, true); };
+  const nextFight = (r) => { for (const i of D.selectable(r)) { if (D.node(r, i).type === "combat") { D.enterNode(r, i); D.fightSetup(r); return r.fight; } } return null; };
+  let tested = 0;
+  for (let k = 0; k < 40; k++) {
+    const a = mkRun("skip" + k), b = mkRun("skip" + k);
+    toReward(a); toReward(b);
+    if (a.phase !== "reward") continue;
+    D.rewardSkip(a); D.rewardPick(b, b.room.offers[0]);
+    const fa = nextFight(a), fb = nextFight(b);
+    if (!fa || !fb) continue;
+    tested++;
+    ok(a.team.length === 2 && b.team.length === 3, "équipes 2 / 3 unités");
+    ok(fa.foe.skipBonus === true && !fb.foe.skipBonus, "bonus de renfort seulement après un passage");
+    ok(fa.foe.units.length === 3 && fb.foe.units.length === 3, "adversaire : 2+1 contre 3 unités");
+    ok(a.skipPenalty === false, "drapeau consommé par le combat");
+  }
+  ok(tested >= 10, "au moins 10 cartes testées pour le renfort (" + tested + ")");
+  // plafond : avec 4 unités, aucun renfort
+  const c = mkRun("cap");
+  while (c.team.length < 4) c.team.push(c.team[0]);
+  c.skipPenalty = true;
+  const fc = nextFight(c);
+  if (fc) ok(fc.foe.units.length <= 5 && !fc.foe.skipBonus, "pas de renfort au-delà de 4 unités");
+}
 console.log("OK lot 6 (journal) :", n, "vérifications au total");

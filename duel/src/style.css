@@ -4776,3 +4776,7 @@ button.dchip.sel {
   font-size: 0.88rem;
   white-space: nowrap;
 }
+.dwarnline {
+  color: #fbbf24;
+  margin: 4px 0 0;
+}
